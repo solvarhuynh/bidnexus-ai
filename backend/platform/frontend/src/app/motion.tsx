@@ -1,5 +1,6 @@
 import { useEffect, useId } from 'react'
-import { motion, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { useReducedMotion, useSpring, useTransform } from 'motion/react'
+import * as m from 'motion/react-m'
 import { formatNumber } from './ui'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const
@@ -13,7 +14,7 @@ export function AnimatedNumber({ value, decimals = 0 }: { value: number; decimal
     else current.set(value)
   }, [value, reduced, current])
   return <span className="animated-number"><span className="sr-only">{formatNumber(value)}</span>
-    <motion.span aria-hidden="true">{display}</motion.span>
+    <m.span aria-hidden="true">{display}</m.span>
   </span>
 }
 
@@ -27,7 +28,7 @@ export function SegmentedControl({ label, options, value, onChange }: {
   return <div className="switcher" role="group" aria-label={label}>
     {options.map((option, index) => <button key={option} type="button" aria-pressed={value === index}
       onClick={() => onChange(index)}>
-      {value === index && <motion.span className="switcher-thumb" layoutId={id} transition={spring} />}
+      {value === index && <m.span className="switcher-thumb" layoutId={id} transition={spring} />}
       <span>{option}</span>
     </button>)}
   </div>

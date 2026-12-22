@@ -97,12 +97,12 @@ function Slider({ label, id, value, min = 0, max, step = 1, display, change }: {
   display: string
   change: (value: number) => void
 }) {
-  return <label className="slider" htmlFor={id}>
-    <span>{label}<output htmlFor={id}>{display}</output></span>
+  return <div className="slider">
+    <div className="slider-heading"><label htmlFor={id}>{label}</label><output htmlFor={id}>{display}</output></div>
     <input id={id} aria-label={label} type="range" min={min} max={max} step={step}
       style={{ '--range-progress': ((value - min) / (max - min) * 100) + '%' } as CSSProperties}
       value={value} onChange={(event) => change(event.currentTarget.valueAsNumber)} />
-  </label>
+  </div>
 }
 
 export function ScenarioForm({ catalog, draft, change, pending, onSubmit, onReset }: {

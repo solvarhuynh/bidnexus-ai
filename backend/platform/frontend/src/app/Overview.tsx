@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import * as m from 'motion/react-m'
 import type { Comparison, DemoCatalog } from '../lib/demo'
 import { NavIcon } from './NavIcon'
 import { formatBps, formatMoney, formatNumber, Panel, StatusBadge } from './ui'
 import { AnimatedNumber, SegmentedControl } from './motion'
+import { GlassLink, LiquidArtwork, useGlassPointer } from './glass'
 
 function More({ page, label }: { page: string; label: string }) {
-  return <a className="more" href={'#' + page} aria-label={label} title={label}><NavIcon name="arrow" /></a>
+  return <GlassLink className="more" href={'#' + page} label={label} title={label}><NavIcon name="arrow" /></GlassLink>
 }
 
 function Capacity({ result }: { result: Comparison }) {
@@ -19,7 +20,7 @@ function Capacity({ result }: { result: Comparison }) {
     <div className="gauge" aria-live="polite">
       <svg viewBox="0 0 240 130" aria-hidden="true">
         {Array.from({ length: 51 }, (_, i) =>
-          <motion.path key={i} d="M12 120h25" transform={'rotate(' + i * 3.6 + ' 120 120)'}
+          <m.path key={i} d="M12 120h25" transform={'rotate(' + i * 3.6 + ' 120 120)'}
             initial={false} animate={{ stroke: ratio !== null && i < Math.round(ratio * 51) ? '#247d6b' : '#e6ece8' }}
             transition={{ duration: .22, delay: i * .004 }} strokeWidth="3.7" strokeLinecap="round" />)}
       </svg>
@@ -44,12 +45,12 @@ function Economics({ catalog }: { catalog: DemoCatalog }) {
     <div className="chart">
       {rows.map(row => <div key={row.id} className="series">
         <div>{row.values.map((value, index) =>
-          <div key={index} className="bar-column" tabIndex={value ? 0 : -1} aria-label={formatMoney(value)}>
-            <motion.div className={'bar ' + (index ? 'bar-cost' : '')} initial={{ scaleY: .04 }}
+          <div key={index ? 'cost' : 'revenue'} className="bar-column" tabIndex={value ? 0 : -1} aria-label={formatMoney(value)}>
+            <m.div className={'bar ' + (index ? 'bar-cost' : '')} initial={{ scaleY: .04 }}
               animate={{ scaleY: Math.abs(value) / max, opacity: value ? 1 : 0 }}
               transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
-            <motion.span className="bar-tooltip" aria-hidden="true"
-              animate={{ y: -Math.abs(value) / max * 170 - 10 }}>{formatNumber(value / 1e6)}</motion.span>
+            <m.span className="bar-tooltip" aria-hidden="true"
+              animate={{ y: -Math.abs(value) / max * 170 - 10 }}>{formatNumber(value / 1e6)}</m.span>
           </div>)}</div>
         Gói {row.id}
       </div>)}
@@ -59,22 +60,9 @@ function Economics({ catalog }: { catalog: DemoCatalog }) {
 
 function Profit({ result }: { result: Comparison }) {
   const decision = result.scenario
-  const reduced = useReducedMotion()
-  const x = useMotionValue(50)
-  const y = useMotionValue(50)
-  const smoothX = useSpring(x, { stiffness: 90, damping: 25 })
-  const smoothY = useSpring(y, { stiffness: 90, damping: 25 })
-  const light = useMotionTemplate`radial-gradient(360px circle at ${smoothX}% ${smoothY}%, #bcffe32b, transparent 75%)`
-  const offsetX = useTransform(smoothX, [0, 100], [-5, 5])
-  const offsetY = useTransform(smoothY, [0, 100], [-3, 3])
-  return <section className="profit" onPointerMove={event => {
-    if (event.pointerType !== 'mouse' || reduced) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    x.set((event.clientX - bounds.left) / bounds.width * 100)
-    y.set((event.clientY - bounds.top) / bounds.height * 100)
-  }} onPointerLeave={() => { x.set(50); y.set(50) }}>
-      <motion.div className="profit-art" aria-hidden="true" style={{ x: offsetX, y: offsetY }} />
-      <motion.div className="profit-light" aria-hidden="true" style={{ background: light }} />
+  const { x, y, pointer } = useGlassPointer(10)
+  return <section className="profit" {...pointer}>
+      <LiquidArtwork x={x} y={y} />
       <div className="profit-label">Lợi nhuận dự kiến <More page="portfolio" label="Xem danh mục" /></div>
       <div className="amount">{decision.profit_vnd === null ? <StatusBadge status={decision.status} /> :
         <><AnimatedNumber value={decision.profit_vnd / 1e6} decimals={2} /> <small>triệu ₫</small></>}</div>

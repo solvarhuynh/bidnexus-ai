@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import * as m from 'motion/react-m'
 import { spring } from './motion'
 import { calculate, fetchCatalog } from '../lib/demo'
 import type { Comparison, ScenarioInput } from '../lib/demo'
@@ -11,6 +11,7 @@ import { PortfolioComparison, ScenarioForm } from './Portfolio'
 import { Failure, LoadingState, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
+import { GlassLink } from './glass'
 
 const pages = [
   ['overview', 'Tổng quan'],
@@ -66,6 +67,7 @@ export function App() {
   const [id, title] = pages.find(([key]) => key === hash) ?? pages[0]
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [id])
@@ -151,7 +153,12 @@ export function App() {
 
   return (
     <div className="layout" data-compact={collapsed} data-menu={menu}
-      onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
+      onKeyDown={event => {
+        if (event.key === 'Escape' && menu) {
+          setMenu(false)
+          menuButton.current?.focus()
+        }
+      }}>
       <a className="skip-link" href="#main-content" onClick={event => {
         event.preventDefault()
         document.getElementById('main-content')?.focus()
@@ -162,14 +169,15 @@ export function App() {
             <img src="/favicon.svg" alt="" width="32" height="32" />
             <span>BidNexus AI</span>
           </a>
-          <button className="icon-button mobile-menu" aria-label="Menu" aria-expanded={menu}
+          <button ref={menuButton} className="icon-button mobile-menu" aria-label="Menu" aria-expanded={menu}
+            aria-controls="module-navigation"
             onClick={() => setMenu(!menu)}><NavIcon name={menu ? 'close' : 'menu'} /></button>
         </div>
-        <nav aria-label="Các phân hệ">
+        <nav id="module-navigation" aria-label="Các phân hệ">
           {pages.map(([key, label]) => (
             <a key={key} href={'#' + key} aria-label={label} title={label}
               onClick={() => setMenu(false)} aria-current={id === key ? 'page' : undefined}>
-              {id === key && <motion.i className="nav-selection" layoutId="navigation" transition={spring} />}
+              {id === key && <m.i className="nav-selection" layoutId="navigation" transition={spring} />}
               <NavIcon name={key} /><span>{label}</span>
             </a>
           ))}
@@ -182,16 +190,16 @@ export function App() {
       <main id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div><span className="demo-label">Dữ liệu giả lập</span><h1>{title}</h1></div>
-          <a className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
+          <GlassLink className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
             <NavIcon name={id === 'live-control' ? 'portfolio' : 'live-control'} />
             {id === 'live-control' ? 'Danh mục' : 'Thử kịch bản'}
-          </a>
+          </GlassLink>
         </div>
-        <motion.div key={id} className="stack page-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ duration: .18 }}>
+        <m.div key={id} className="stack page-view" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: .22, ease: [.23, 1, .32, 1] }}>
           {content}
           {id === 'overview' && <SystemStatus />}
-        </motion.div>
+        </m.div>
       </main>
     </div>
   )

@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 
 const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 const amountFormat = new Intl.NumberFormat('vi-VN')
+const dateFormat = new Intl.DateTimeFormat('vi-VN', {
+  dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh',
+})
 
 export function formatNumber(value: number | null) {
   return value === null ? '—' : numberFormat.format(value)
@@ -19,9 +22,7 @@ export function formatBps(value: number | null) {
 }
 
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(new Date(value))
+  return dateFormat.format(new Date(value))
 }
 
 const statusLabels: Record<string, string> = {
