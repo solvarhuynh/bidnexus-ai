@@ -178,6 +178,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .overview-partners > strong { font-weight: 600; }
 .overview-partners > p { margin-top: .4rem; }
 .dataset-note { margin-top: 1rem !important; padding-top: .85rem; border-top: 1px solid var(--line); font-size: .7rem; color: var(--muted); line-height: 1.6; }
+.system-status { color: var(--muted); font-size: .78rem; }
+.system-status > summary { cursor: pointer; padding: .45rem 0; }
+.system-status[open] > summary { margin-bottom: .5rem; }
 .overview-disclaimer { font-size: .75rem; color: var(--muted); }
 
 .scenario-form, .document-form { padding: .95rem 1rem 1rem; }

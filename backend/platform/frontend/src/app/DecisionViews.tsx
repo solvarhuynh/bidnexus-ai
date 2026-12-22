@@ -23,13 +23,13 @@ const conditionReasons: Record<string, string> = {
 }
 
 export function Companies({ catalog }: { catalog: DemoCatalog }) {
-  return <Panel title="Năng lực trong kịch bản liên danh">
+  return <Panel title="Hồ sơ năng lực">
     <div className="table-wrap">
       <table>
         <thead><tr><th>Doanh nghiệp</th><th>Nhân sự</th><th>Hợp đồng tương tự</th><th>Chia sẻ năng lực</th></tr></thead>
         <tbody>{catalog.companies.map((company) => <tr key={company.id}>
           <th scope="row">{company.id}</th><td>{company.staff} người</td><td>{company.similar_contracts}</td>
-          <td>{company.consent ? 'Có trong phạm vi demo' : 'Chưa cấp quyền'}</td>
+          <td>{company.consent ? 'Đã cấp quyền demo' : 'Chưa cấp quyền'}</td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -79,7 +79,7 @@ export function Consortium({ result, compact = false, sources = [] }: {
         </li>)}
       </ul>}
       {!compact && <details>
-        <summary>Điều kiện khi doanh nghiệp {consortium.anchor.member_ids.join(' + ')} dự thầu độc lập</summary>
+        <summary>Doanh nghiệp {consortium.anchor.member_ids.join(' + ')} dự thầu độc lập</summary>
         <Conditions evaluation={consortium.anchor} sources={sources} />
         <p className="muted">Bộ quy tắc {consortium.anchor.rule_version}</p>
       </details>}
@@ -113,7 +113,7 @@ function EstimateDetail({ title, value }: { title: string; value: Estimate | nul
       <h3>{title}</h3>
       {value && <StatusBadge status={value.meets_sla ? 'PASS' : 'FAIL'} />}
     </div>
-    {value ? <>
+      {value ? <>
       <div className="money-metric"><span>Chi phí trung vị</span><strong>{formatMoney(value.median_cost_vnd)}</strong></div>
       <dl className="metrics">
         <div><dt>Khoảng chi phí</dt><dd>{formatMoney(value.min_cost_vnd)} – {formatMoney(value.max_cost_vnd)}</dd></div>
@@ -160,7 +160,7 @@ export function Reports({ catalog, result, history }: { catalog: DemoCatalog; re
   const [selectedId, setSelectedId] = useState('')
   const preview = history.find((entry) => entry.scenario_id === selectedId) ?? result
   return <div className="stack">
-    <Panel title="Lịch sử tính trong phiên">
+    <Panel title="Kịch bản trong phiên">
       {history.length === 0 ? <p className="panel-note">
         Hãy <a className="text-link" href="#live-control">tính một kịch bản</a> để tạo mốc so sánh trong phiên này.
       </p> : <div className="table-wrap">
@@ -175,13 +175,13 @@ export function Reports({ catalog, result, history }: { catalog: DemoCatalog; re
         </table>
       </div>}
     </Panel>
-    <Panel title="Bản xem trước báo cáo">
+    <Panel title="Xem trước báo cáo">
       <div className="panel-body stack">
-        <dl className="metrics">
+        <details><summary>Thông tin lần tính</summary><dl className="metrics">
           <div><dt>Phiên bản dữ liệu</dt><dd>{preview.dataset_version}</dd></div>
           <div><dt>Mã lần tính</dt><dd className="break-value">{preview.scenario_id}</dd></div>
           <div><dt>Thời gian xử lý</dt><dd>{formatNumber(preview.elapsed_ms)} ms</dd></div>
-        </dl>
+        </dl></details>
         <PortfolioComparison result={preview} catalog={catalog} />
         <Consortium result={preview} compact />
       </div>

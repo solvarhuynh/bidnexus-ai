@@ -49,18 +49,18 @@ export function Documents() {
           </label>
         </div>
         <div className="form-actions">
-          <button type="submit" disabled={!file || analysis.isPending}>Phân tích PDF đã chọn</button>
+          <button type="submit" disabled={!file || analysis.isPending}>Phân tích hồ sơ</button>
           <button className="secondary" type="button" disabled={analysis.isPending}
             onClick={() => analysis.mutate({ file: null, query: query.trim() })}>Phân tích PDF mẫu</button>
           <a className="text-link" href="/api/v1/demo/documents/sample" download="bidnexus-mau.pdf">Tải PDF mẫu</a>
         </div>
-        <p className="muted">Dùng tài liệu mẫu hoặc PDF bạn có quyền xử lý. Kết quả trích bằng từ khóa cần được xác minh.</p>
+        <p className="muted">PDF tối đa 5 MiB. Chỉ dùng hồ sơ thử nghiệm. Điều khoản gợi ý cần xác minh.</p>
         {analysis.isPending && <p role="status">Đang đọc PDF và định vị bằng chứng…</p>}
         {analysis.isError && <Failure message={analysis.error.message} />}
       </form>
     </Panel>
     {!result && !analysis.isPending && !analysis.isError &&
-      <div className="empty-state">Phân tích một PDF để xem trang nguồn và các điều khoản gợi ý.</div>}
+      <div className="empty-state">Chọn PDF hoặc mở hồ sơ mẫu để xem bằng chứng theo trang.</div>}
     {result && <div className="evidence-grid">
       <Panel title="Điều khoản và bằng chứng" action={<StatusBadge status="UNVERIFIED" />}>
         <div className="panel-body stack">

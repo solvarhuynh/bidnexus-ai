@@ -45,7 +45,7 @@ function SystemStatus() {
     readiness.data?.database === 'not_configured' ? 'Chưa cấu hình PostgreSQL' :
     'PostgreSQL chưa sẵn sàng'
 
-  return <Panel title="Trạng thái hệ thống" action={
+  return <details className="system-status"><summary>Kết nối hệ thống</summary><Panel title="Trạng thái kết nối" action={
     <button className="secondary" type="button" disabled={pending} onClick={() => {
       void health.refetch()
       void readiness.refetch()
@@ -55,7 +55,7 @@ function SystemStatus() {
       <div><dt>API <code>/health</code></dt><dd>{backendStatus}</dd></div>
       <div><dt>Cơ sở dữ liệu <code>/ready</code></dt><dd>{databaseStatus}</dd></div>
     </dl>
-  </Panel>
+  </Panel></details>
 }
 
 export function App() {
