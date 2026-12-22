@@ -157,3 +157,9 @@ Kiểm đầy đủ 52 tệp đã cài, gồm reference và script: Git blob has
 Kiểm 33 liên kết local trong ba tài liệu thay đổi đều tồn tại, gồm heading đích; `git diff --check` qua. Không chạy lại test/build ứng dụng cho thay đổi hướng dẫn và tài liệu này.
 
 Đợt này chỉ cài hướng dẫn và cập nhật tài liệu: chưa cài dependency ML vào ứng dụng, chưa train, chưa cấp GPU, chưa upload dataset/model/metrics và chưa tạo điểm benchmark. Chờ dataset có quyền sử dụng, nhãn và split trước milestone mô hình. Runtime web/app và bản deploy giữ nguyên.
+
+## Font viết tay cho pipeline · 22/12/2026
+
+[pipeline.svg](assets/pipeline.svg) dùng Excalifont Regular từ Excalidraw revision `ef83808fcbf0824361c656df229b41ba2d5bb9a4`. Đã đối chiếu Git blob của font, chuyển chữ thành vector với glyph dùng lại qua tham chiếu nội bộ; SVG tự chứa, không phụ thuộc Segoe Print/Comic Sans hay font tải ngoài. Metadata giữ nguồn, tác giả và SIL Open Font License 1.1; title/description và nhãn `aria-label` giữ nội dung truy cập được. Tăng nhẹ cỡ chữ, tách dòng portfolio/partners và thêm nền cho chú thích đường nối để dễ đọc.
+
+Đã kiểm XML và tham chiếu nội bộ; Playwright render đủ 37 nhãn, không có nhãn vượt canvas 1440 × 760. Đã xem ảnh thực tế ở chế độ SVG nhúng qua `<img>` giống README, chữ viết tay hiển thị đầy đủ. Thay đổi chỉ thuộc asset/tài liệu nên không chạy lại test/build ứng dụng.
