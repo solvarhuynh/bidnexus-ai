@@ -163,3 +163,19 @@ Kiểm 33 liên kết local trong ba tài liệu thay đổi đều tồn tại,
 [pipeline.svg](assets/pipeline.svg) dùng Excalifont Regular từ Excalidraw revision `ef83808fcbf0824361c656df229b41ba2d5bb9a4`. Đã đối chiếu Git blob của font, chuyển chữ thành vector với glyph dùng lại qua tham chiếu nội bộ; SVG tự chứa, không phụ thuộc Segoe Print/Comic Sans hay font tải ngoài. Metadata giữ nguồn, tác giả và SIL Open Font License 1.1; title/description và nhãn `aria-label` giữ nội dung truy cập được. Tăng nhẹ cỡ chữ, tách dòng portfolio/partners và thêm nền cho chú thích đường nối để dễ đọc.
 
 Đã kiểm XML và tham chiếu nội bộ; Playwright render đủ 37 nhãn, không có nhãn vượt canvas 1440 × 760. Đã xem ảnh thực tế ở chế độ SVG nhúng qua `<img>` giống README, chữ viết tay hiển thị đầy đủ. Thay đổi chỉ thuộc asset/tài liệu nên không chạy lại test/build ứng dụng.
+
+## Xanh lá, banner và kính mờ · 22/12/2026
+
+Runtime trên [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run) tương ứng nguồn `f558563`, deployment `v9`: entry `index-DOhFoM-h.js`, CSS `index-DC__wuaT.css`. Đổi xanh chủ đạo sang `#087443`, làm sáng màu biểu đồ và khối lợi nhuận. Sidebar dùng lớp trắng trong hơn, blur 28 px, viền sáng và bóng nhẹ; mục đang chọn dùng kính xanh mint. Ba quầng xanh tròn nằm sau nền để lớp kính thấy được màu bên dưới; dùng gradient tĩnh, không thêm vòng lặp animation blur.
+
+Banner chuyển sang xanh lá–trắng tại `docs/assets/banner.gif`, cập nhật đường dẫn README và giữ nguyên chữ, 46 frame, alpha, timing, disposal, loop cùng dung lượng 1.399.502 byte. Hai ảnh README được chụp lại từ cloud trong phiên Chrome headless riêng, viewport 1440 × 1000, DPR 1, chờ font và số liệu hoàn tất chuyển động. [DESIGN.md](../backend/platform/frontend/DESIGN.md) ghi lại bảng màu, vật liệu kính và fallback.
+
+| Kiểm tra | Bằng chứng |
+| --- | --- |
+| Frontend | Lint và build gồm TypeScript qua local; image Modal build thành công từ nguồn cuối. Còn hai cảnh báo annotation Zod đã biết. |
+| Cloud rollout | Ban đầu quan sát thấy HTML và asset thuộc hai phiên bản, có entry trả 404. Các lượt kiểm tiếp theo nhận thống nhất bản `v9`: 12 probe HTML, 8 probe entry và ba lần tải trang; phiên Chrome riêng xác nhận đúng entry, màu và blur, không có response lỗi ngoài probe readiness đã biết. |
+| Smoke | Bổ sung tải các JS/CSS được HTML tham chiếu và kiểm Content-Type, tránh báo qua khi chỉ HTML/API hoạt động. Smoke thật qua cả assets, CSP, health, bốn ca quyết định, PDF hai trang và từ chối origin ngoài. Mock thiếu hashed entry trả 404 xác nhận smoke thất bại; Ruff của script qua. |
+| Trình duyệt riêng | Đúng tám màn hình × 390/820/1440 px, không tràn ngang, không có JavaScript `pageerror`. Form thật: B tăng 70 triệu → A+C, 160 triệu; ép A+B → không khả thi; đặt lại → 205 triệu. Menu mobile đóng bằng Escape trả focus. |
+| Tùy chọn truy cập | Giảm chuyển động và tăng tương phản sau reload: sidebar trắng, blur tắt, quầng nền tắt. CSS có fallback nền sáng cho trình duyệt không hỗ trợ backdrop. |
+
+`/ready` trên Modal vẫn chưa có PostgreSQL như phạm vi demo trước đó. Không đổi backend nghiệp vụ, app Expo hay milestone dữ liệu trong đợt chỉnh màu này; không khởi chạy GPU/training/Volume. `docs/` tiếp tục giữ ba tài liệu Markdown chính.
