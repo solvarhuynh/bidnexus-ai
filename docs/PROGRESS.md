@@ -179,3 +179,18 @@ Banner chuyển sang xanh lá–trắng tại `docs/assets/banner.gif`, cập nh
 | Tùy chọn truy cập | Giảm chuyển động và tăng tương phản sau reload: sidebar trắng, blur tắt, quầng nền tắt. CSS có fallback nền sáng cho trình duyệt không hỗ trợ backdrop. |
 
 `/ready` trên Modal vẫn chưa có PostgreSQL như phạm vi demo trước đó. Không đổi backend nghiệp vụ, app Expo hay milestone dữ liệu trong đợt chỉnh màu này; không khởi chạy GPU/training/Volume. `docs/` tiếp tục giữ ba tài liệu Markdown chính.
+
+## Tách thư mục ứng dụng và chỉnh bố cục · 22/12/2026
+
+`backend/`, `frontend/` và `mobile/` là ba ứng dụng ở gốc repo do Full-stack phụ trách. Người khởi tạo phụ trách `ai/` và tích hợp nền tảng giai đoạn đầu. Optimization phụ trách `decision-engine/` và mã thuật toán trong FastAPI. Kinh tế/BA phối hợp ngoài repo. CI, Compose, Docker, Makefile, Modal, bộ nạp fixture và tài liệu đã chuyển sang đường dẫn mới. `GUIDE.md` là tài liệu học và luyện phỏng vấn cá nhân, được Git bỏ qua.
+
+Web dùng xanh rừng trầm, quầng nền sage và sidebar kính mờ. Các tổ hợp liên danh có thẻ riêng. Các màn hình so sánh dùng hai thẻ bo góc, có khoảng cách và xếp dọc khi vùng nội dung hẹp. Hai ô chọn PDF và nhập từ khóa có cùng chiều cao 46 px và bán kính 9 px. Banner dùng xám bạc với một chút xanh sage, giữ 46 frame và timing. Zod được cấu hình `jitless` trước khi khởi tạo schema để bỏ probe `eval` dưới CSP.
+
+| Kiểm tra | Bằng chứng |
+| --- | --- |
+| Backend và Compose | Ruff và 56 test Python qua. PostgreSQL, FastAPI và Nginx healthy; `/ready` trả `database: ok`. Smoke qua Nginx kiểm frontend assets, CSP, nghiệp vụ và PDF. |
+| Web | ESLint, TypeScript và Vite build qua. Playwright kiểm luồng PDF mẫu, upload PDF, mở bằng chứng, các thẻ liên danh, mô phỏng, danh mục, kịch bản và báo cáo ở 390, 820 và 1440 px trên Docker và Modal. Kiểm hai ô PDF cùng kích thước, khoảng cách giữa thẻ, kết quả 205/160 triệu, A+B cần 14/có 12 người và Y rút còn X+Z. Không có lỗi JavaScript hay vi phạm CSP trong lượt chạy cuối. |
+| Mobile | TypeScript, bundle Android và iOS qua. Metro chạy từ `mobile/`. Render, thao tác và haptics trên điện thoại thật còn chờ kiểm. Audit còn 16 advisory dependency (5 moderate, 11 high). |
+| Deploy và tài liệu | [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run) `v10`, mã runtime `920434c`, entry `index-BWkQuKmA.js` và CSS `index-wDGbaY6o.css`. Smoke public qua, hai ảnh README chụp lại từ bản này. `docs/` có ba Markdown chính. |
+
+Public demo trên Modal dùng dữ liệu giả lập. `/ready` trả 503 với `database: not_configured`; bản Compose local đã kiểm kết nối PostgreSQL. Mốc tiếp theo chờ dataset có quyền sử dụng, nhãn và split.
