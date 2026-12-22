@@ -7,16 +7,17 @@ import { BidTable, Companies, Consortium, Reports, Simulation } from './Decision
 import { Documents } from './Documents'
 import { PortfolioComparison, ScenarioForm } from './Portfolio'
 import { Failure, formatMoney, formatNumber, Panel } from './ui'
+import { NavIcon } from './NavIcon'
 
 const pages = [
   ['overview', 'Tổng quan', '⌂'],
   ['tenders', 'Hồ sơ thầu', '▤'],
-  ['companies', 'Năng lực doanh nghiệp', '▥'],
+  ['companies', 'Doanh nghiệp', '▥'],
   ['consortium', 'Liên danh', '◇'],
-  ['simulation', 'Mô phỏng vận hành', '◷'],
-  ['portfolio', 'Tối ưu danh mục', '▦'],
+  ['simulation', 'Mô phỏng', '◷'],
+  ['portfolio', 'Danh mục dự thầu', '▦'],
   ['live-control', 'Điều hành kịch bản', '⊞'],
-  ['execution', 'Hồ sơ và báo cáo', '▧'],
+  ['execution', 'Báo cáo', '▧'],
 ] as const
 
 function subscribeToHash(onChange: () => void) {
@@ -162,19 +163,21 @@ export function App() {
         document.getElementById('main-content')?.focus()
       }}>Chuyển đến nội dung</a>
       <aside className="sidebar">
-        <a className="brand" href="#overview"><span aria-hidden="true" className="brand-mark" />BidNexus AI</a>
+        <a className="brand" href="#overview"><span aria-hidden="true" className="brand-mark" /><span>BidNexus<span className="brand-ai">AI</span></span></a>
+        <div className="workspace-label">Không gian đấu thầu</div>
         <nav aria-label="Các phân hệ">
-          {pages.map(([key, label, symbol]) => (
+          {pages.map(([key, label]) => (
             <a key={key} href={'#' + key} aria-current={id === key ? 'page' : undefined}>
-              <span className="nav-icon" aria-hidden="true">{symbol}</span>{label}
+              <NavIcon name={key} />{label}
             </a>
           ))}
         </nav>
+        <div className="sidebar-foot"><span className="workspace-avatar" aria-hidden="true">B</span><div><strong>BidNexus Workspace</strong><span>Phiên trải nghiệm</span></div></div>
       </aside>
       <div className="workspace-shell">
         <header className="topbar">
-          <span>Không gian làm việc</span>
-          <span className="data-badge">Dữ liệu giả lập</span>
+          <span className="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{title}</strong></span>
+          <span className="data-badge"><span aria-hidden="true" />Dữ liệu giả lập</span>
         </header>
         <main id="main-content" tabIndex={-1}>
           <div className="page-heading"><h1>{title}</h1></div>
