@@ -61,3 +61,11 @@ export function Failure({ message, retry }: { message: string; retry?: () => voi
     {retry && <button type="button" className="secondary" onClick={retry}>Thử lại</button>}
   </div>
 }
+
+export function LoadingState({ label }: { label: string }) {
+  return <div className="loading-state" role="status">
+    <span className="sr-only">{label}</span>
+    <div className="skeleton" /><div className="skeleton" />
+    <div className="skeleton" /><div className="skeleton" />
+  </div>
+}

@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { motion } from 'motion/react'
+import { spring } from './motion'
 import { calculate, fetchCatalog } from '../lib/demo'
 import type { Comparison, ScenarioInput } from '../lib/demo'
 import { fetchHealth, fetchReadiness } from '../lib/status'
 import { BidTable, Companies, Consortium, Reports, Simulation } from './DecisionViews'
 import { Documents } from './Documents'
 import { PortfolioComparison, ScenarioForm } from './Portfolio'
-import { Failure, Panel } from './ui'
+import { Failure, LoadingState, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
 
@@ -104,12 +106,12 @@ export function App() {
     content = <Documents />
   } else if (catalog.isError || !data) {
     content = catalog.isError ? <Failure message={catalog.error.message} retry={() => { void catalog.refetch() }} /> :
-      <p className="empty-state" role="status">Đang tải dữ liệu giả lập…</p>
+      <LoadingState label="Đang tải dữ liệu giả lập…" />
   } else if (id === 'overview') {
     content = <>
       <Overview catalog={data} result={result} />
       {!result && baseline.isError && <Failure message={baseline.error.message} retry={() => { void baseline.refetch() }} />}
-      {!result && baseline.isFetching && <p className="empty-state" role="status">Đang tính danh mục cơ sở…</p>}
+      {!result && baseline.isFetching && <LoadingState label="Đang tính danh mục cơ sở…" />}
     </>
   } else if (id === 'companies') {
     content = <Companies catalog={data} />
@@ -120,7 +122,7 @@ export function App() {
       <div className="stack" aria-busy={calculation.isPending || baseline.isFetching}>
         {calculation.isError && <Failure message={calculation.error.message} />}
         {!result && baseline.isError && <Failure message={baseline.error.message} retry={() => { void baseline.refetch() }} />}
-        {!result && baseline.isFetching && <p className="empty-state" role="status">Đang tính danh mục cơ sở…</p>}
+        {!result && baseline.isFetching && <LoadingState label="Đang tính danh mục cơ sở…" />}
         {result && <>
           {draft && JSON.stringify(draft) !== JSON.stringify(result.input) && <p className="muted" role="status">
             Kết quả đang hiển thị thuộc lần tính gần nhất.
@@ -132,7 +134,7 @@ export function App() {
     </div>
   } else if (!result) {
     content = baseline.isError ? <Failure message={baseline.error.message} retry={() => { void baseline.refetch() }} /> :
-      <p className="empty-state" role="status">Đang tính danh mục cơ sở…</p>
+      <LoadingState label="Đang tính danh mục cơ sở…" />
   } else if (id === 'consortium') {
     content = <div className="stack"><Consortium result={result} sources={data.requirement_sources} />
       <a className="text-link" href="#live-control">Thử kịch bản đối tác rút lui</a></div>
@@ -167,6 +169,7 @@ export function App() {
           {pages.map(([key, label]) => (
             <a key={key} href={'#' + key} aria-label={label} title={label}
               onClick={() => setMenu(false)} aria-current={id === key ? 'page' : undefined}>
+              {id === key && <motion.i className="nav-selection" layoutId="navigation" transition={spring} />}
               <NavIcon name={key} /><span>{label}</span>
             </a>
           ))}
@@ -184,10 +187,11 @@ export function App() {
             {id === 'live-control' ? 'Danh mục' : 'Thử kịch bản'}
           </a>
         </div>
-        <div key={id} className="stack page-view">
+        <motion.div key={id} className="stack page-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          transition={{ duration: .18 }}>
           {content}
           {id === 'overview' && <SystemStatus />}
-        </div>
+        </motion.div>
       </main>
     </div>
   )

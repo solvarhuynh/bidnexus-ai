@@ -1,6 +1,7 @@
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import type { Comparison, DemoCatalog, PortfolioDecision, ScenarioInput } from '../lib/demo'
 import { formatBps, formatMoney, formatNumber, Panel, StatusBadge } from './ui'
+import { AnimatedNumber } from './motion'
 
 const reasonLabels: Record<string, string> = {
   staff_capacity: 'Vượt số nhân sự có thể bố trí',
@@ -34,7 +35,9 @@ function PortfolioColumn({ label, decision, staff, equipment, testId }: {
     <div className="comparison-label"><h3>{label}</h3><StatusBadge status={decision.status} /></div>
     <div className="money-metric">
       <span>Lợi nhuận có điều kiện</span>
-      <strong>{formatMoney(decision.profit_vnd)}</strong>
+      <strong>{decision.profit_vnd !== null && Math.abs(decision.profit_vnd) >= 1e6 && decision.profit_vnd % 10_000 === 0
+        ? <><AnimatedNumber value={decision.profit_vnd / 1e6} decimals={2} /> triệu ₫</>
+        : formatMoney(decision.profit_vnd)}</strong>
     </div>
     <dl className="metrics">
       <div><dt>Gói được chọn</dt><dd>
@@ -58,7 +61,7 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
     scenario.profit_vnd - baseline.profit_vnd
   const diagnostics = scenario.diagnostics ?? []
   return <Panel title="So sánh danh mục">
-    <div className="comparison" key={result.scenario_id}>
+    <div className="comparison">
       <PortfolioColumn label="Cơ sở" decision={baseline} staff={catalog.defaults.staff_capacity}
         equipment={catalog.defaults.equipment_capacity} testId="portfolio-baseline" />
       <PortfolioColumn label="Kịch bản" decision={scenario} staff={input.staff_capacity}
@@ -96,7 +99,8 @@ function Slider({ label, id, value, min = 0, max, step = 1, display, change }: {
 }) {
   return <label className="slider" htmlFor={id}>
     <span>{label}<output htmlFor={id}>{display}</output></span>
-    <input id={id} type="range" min={min} max={max} step={step}
+    <input id={id} aria-label={label} type="range" min={min} max={max} step={step}
+      style={{ '--range-progress': ((value - min) / (max - min) * 100) + '%' } as CSSProperties}
       value={value} onChange={(event) => change(event.currentTarget.valueAsNumber)} />
   </label>
 }
