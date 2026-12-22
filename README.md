@@ -81,7 +81,7 @@ Phát triển trực tiếp với Python 3.11 + uv và Node.js 22 LTS / 24 LTS; 
 Từ root repo, sau khi đăng nhập tài khoản Modal:
 
 ```powershell
-python -m pip install modal
+python -m pip install -r deploy/tools.txt
 modal setup
 $env:MODAL_SERVER_URL = 'https://api.modal.com'
 modal deploy deploy/modal_app.py

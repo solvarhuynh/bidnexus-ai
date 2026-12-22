@@ -52,7 +52,7 @@ Kiểm qua giao diện các ca trong [tiến độ](PROGRESS.md#kịch-bản-ch�
 Từ root repo, đăng nhập đúng tài khoản Modal rồi triển khai ứng dụng CPU:
 
 ```powershell
-python -m pip install modal
+python -m pip install -r deploy/tools.txt
 modal setup
 modal profile current
 $env:MODAL_SERVER_URL = 'https://api.modal.com'
@@ -114,7 +114,6 @@ PDF được đọc trong bộ nhớ theo request. Parser chạy ở tiến trì
 
 Phạm vi review gồm biên upload, request kịch bản, nguồn dữ liệu, ràng buộc consent, lockfiles và smoke public demo. Tiến trình parser vẫn chạy cùng user hệ thống. Trước khi tiếp nhận dữ liệu nghiệp vụ thật cần hoàn thiện các kiểm soát dưới đây.
 
-Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video người dùng cung cấp. Áp dụng [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) từ registry `ibelick/ui-skills` (MIT) cùng skill `frontend-design`: thành phần native có nhãn, số liệu tabular, focus rõ và không thêm chuyển động trang trí. Refero được dùng làm tham chiếu thị giác; không sao chép mã giao diện độc quyền. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.
 
 | Ranh giới | Kiểm soát dự kiến và ca kiểm |
 | --- | --- |
@@ -125,3 +124,7 @@ Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video
 | Vận hành | TLS khi chia sẻ, secret store và quyền tối thiểu, log ẩn dữ liệu riêng, retention/backup theo chính sách. Rà quyền sử dụng HSMT, API, thư viện và model. |
 
 Giữ quy tắc theo HSMT, tư cách và pháp luật được chuyên gia xác minh. Cấm dùng hoặc trao đổi giá bí mật của đối thủ, gợi ý thông thầu hoặc phân chia thị trường và chia sẻ ngoài consent. Ép chọn luôn chịu ràng buộc cứng. Việc nộp hồ sơ và cam kết/thay đổi liên danh chính thức thuộc người có thẩm quyền.
+
+## Thiết kế và nguồn tham khảo
+
+Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video người dùng cung cấp. Áp dụng [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) từ [ibelick/skills](https://github.com/ibelick/skills) (MIT) cùng skill `frontend-design`: thành phần native có nhãn, số liệu tabular, focus rõ và không thêm chuyển động trang trí. Refero được dùng làm tham chiếu thị giác; không sao chép mã giao diện độc quyền. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.

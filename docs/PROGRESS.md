@@ -99,4 +99,20 @@ Các mốc dưới đây mô tả điều kiện hoàn thiện nghiệp vụ v�
 - Kiểm advisory dependency: `npm audit` trên toàn bộ dependency frontend (gồm dev) và `pip-audit` trên dependency production xuất từ uv lock đều không phát hiện lỗ hổng đã biết trong lần chạy này. Kết quả phụ thuộc cơ sở dữ liệu advisory tại thời điểm kiểm, không thay thế kiểm thử bảo mật ứng dụng.
 - Kiểm liên kết local: mục tiêu tài liệu/code đều tồn tại; ảnh giao diện được bổ sung khi bản giao diện mới hoàn thiện. SVG hợp lệ theo bộ đọc XML.
 
-Bằng chứng kiểm thử và URL triển khai của đợt này được cập nhật sau khi hoàn tất kiểm tra thực tế. Các kết quả nghiệm thu nền tảng phía trên thuộc lần chạy trước khi làm mới giao diện.
+### Bằng chứng bản làm mới
+
+Web đã triển khai: **https://trungnghia1862--bidnexus-ai-web.us-east.modal.run**. Modal workspace `trungnghia1862`, app `bidnexus-ai`, CPU 1 core/RAM 1 GiB, tối đa hai container. Không có GPU, huấn luyện hay Volume. Frontend trên cloud khớp bản nguồn `b8b9239`; các thay đổi tài liệu sau đó không đổi runtime.
+
+| Kiểm tra thực tế | Kết quả |
+| --- | --- |
+| Backend Python 3.11 | `uv run --locked ruff check .` qua; `uv run --locked python -m pytest -q`: **53 passed**, 12,61 giây. Bao gồm 9 ca origin public/local và 2 ca static hosting mới. |
+| Frontend | Lint, typecheck, build qua local. Docker và Modal đều build bằng Node 22; Rollup còn cảnh báo annotation từ Zod nhưng build hoàn tất. |
+| Compose sau đổi module | Rebuild bằng đường dẫn `backend/platform`; PostgreSQL, FastAPI và Nginx đều healthy. `/ready` trả database `ok`; smoke qua Nginx cổng 8080 qua. |
+| Modal HTTP smoke | `python deploy/smoke.py <origin>` qua: HTML/CSP, health, B+C 205 triệu, stress A+C 160 triệu, ép A+B vô nghiệm, Y rút còn XZ, PDF mẫu hai trang và origin ngoài trả 403. |
+| Playwright trên Modal | Thao tác form thật: tăng chi phí B, reset, ép chọn vô nghiệm, Y rút, PDF mẫu và multipart upload synthetic trả 200. Tám màn hình ở 390 px không tràn ngang; không có JavaScript `pageerror`. |
+| Tài liệu và ảnh | Hai ảnh README chụp từ bản Modal: tổng quan cơ sở và so sánh kịch bản B tăng 70 triệu. SVG hợp lệ, tài liệu local và asset được kiểm liên kết. |
+| Review độc lập | Trace deployment phát hiện parser `python -I` không đọc `PYTHONPATH`; đã sửa bằng cài package backend vào image. Live PDF sample/upload xác nhận bản sửa hoạt động. |
+
+`/ready` của Modal trả 503 với PostgreSQL chưa cấu hình; `/health` và demo synthetic hoạt động. Trình duyệt có thể ghi network error cho probe readiness này. Bản demo chưa có xác thực, tenant hoặc lưu nghiệp vụ bền vững; không dùng cho hồ sơ nhạy cảm. Các kết quả 42 test và benchmark local phía trên thuộc nền tảng trước đợt làm mới, không phải phép đo hiệu năng cloud.
+
+Mốc tiếp theo giữ nguyên: chờ người dùng cung cấp dataset có quyền sử dụng, nhãn/split và thông tin API trước khi phát triển OCR/model/RAG hoặc fine-tuning. Không khởi chạy training trong đợt triển khai web.
