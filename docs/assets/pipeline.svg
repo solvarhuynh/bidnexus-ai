@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="760" viewBox="0 0 1440 760" role="img" aria-labelledby="title desc">
+<title id="title">BidNexus AI: evidence and decision pipeline</title>
+<desc id="desc">PDF pages produce unverified evidence suggestions. Independently, verified synthetic fixtures feed eligibility, consortium, Shapley, CP-SAT and seeded simulation. React presents comparisons. Human verification into the decision engine is a planned integration.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#365d4d" stroke-width="1.6"/></marker></defs>
+<rect width="1440" height="760" rx="24" fill="#f5f8f3"/>
+<g font-family="Segoe Print, Comic Sans MS, cursive" fill="#263f33">
+<text x="52" y="60" font-size="30" font-weight="bold">BidNexus AI</text>
+<text x="52" y="94" font-size="17">From tender evidence to a feasible bidding portfolio</text>
+<text x="52" y="149" font-size="18" font-weight="bold">Document intelligence · current PDF baseline</text>
+
+<path d="M64 173 Q182 170 300 173 Q313 172 312 185 L311 298 Q312 311 300 310 L65 309 Q51 310 53 297 L52 184 Q51 172 64 173 Z" fill="#ffffff" stroke="#365d4d" stroke-width="2"/>
+<text x="72" y="207" font-size="19" font-weight="bold">Tender PDF</text>
+<text x="72" y="238" font-size="15">Sample or permitted upload</text>
+<text x="72" y="264" font-size="15">File / size / time limits</text>
+<path d="M380 173 Q513 170 646 173 Q659 172 658 185 L657 298 Q658 311 646 310 L381 309 Q367 310 369 297 L368 184 Q367 172 380 173 Z" fill="#ffffff" stroke="#365d4d" stroke-width="2"/>
+<text x="388" y="207" font-size="19" font-weight="bold">Parse &amp; locate</text>
+<text x="388" y="238" font-size="15">SHA-256 · pages · offsets</text>
+<text x="388" y="264" font-size="15">Text chunks · OCR-needed flag</text>
+<path d="M726 173 Q859 170 992 173 Q1005 172 1004 185 L1003 298 Q1004 311 992 310 L727 309 Q713 310 715 297 L714 184 Q713 172 726 173 Z" fill="#e7f0e4" stroke="#365d4d" stroke-width="2"/>
+<text x="734" y="207" font-size="19" font-weight="bold">Evidence suggestions</text>
+<text x="734" y="238" font-size="15">Keyword search / extraction</text>
+<text x="734" y="264" font-size="15">Page citations · UNVERIFIED</text>
+<path d="M1072 173 Q1223 170 1374 173 Q1387 172 1386 185 L1385 298 Q1386 311 1374 310 L1073 309 Q1059 310 1061 297 L1060 184 Q1059 172 1072 173 Z" fill="#ffffff" stroke="#365d4d" stroke-width="2"/>
+<text x="1080" y="207" font-size="19" font-weight="bold">Evidence viewer</text>
+<text x="1080" y="238" font-size="15">React · source text and pages</text>
+<text x="1080" y="264" font-size="15">No automatic rule approval</text>
+<path d="M312 240 Q337.0 237.0 362 240" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M658 240 Q683.0 237.0 708 240" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1004 240 Q1029.0 237.0 1054 240" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="52" y="388" font-size="18" font-weight="bold">Decision engine · verified synthetic fixtures</text>
+<path d="M64 413 Q182 410 300 413 Q313 412 312 425 L311 564 Q312 577 300 576 L65 575 Q51 576 53 563 L52 424 Q51 412 64 413 Z" fill="#e7f0e4" stroke="#365d4d" stroke-width="2"/>
+<text x="72" y="447" font-size="19" font-weight="bold">Versioned inputs</text>
+<text x="72" y="478" font-size="15">A/B/C portfolio · X/Y/Z partners</text>
+<text x="72" y="504" font-size="15">Costs · capacity · consent</text>
+<text x="72" y="530" font-size="15">Scenario controls</text>
+<path d="M380 413 Q513 410 646 413 Q659 412 658 425 L657 564 Q658 577 646 576 L381 575 Q367 576 369 563 L368 424 Q367 412 380 413 Z" fill="#ffffff" stroke="#365d4d" stroke-width="2"/>
+<text x="388" y="447" font-size="19" font-weight="bold">Eligibility &amp; consortium</text>
+<text x="388" y="478" font-size="15">PASS / FAIL / UNKNOWN</text>
+<text x="388" y="504" font-size="15">Scope + schedule + evidence</text>
+<text x="388" y="530" font-size="15">Groups containing the anchor</text>
+<path d="M726 413 Q859 410 992 413 Q1005 412 1004 425 L1003 564 Q1004 577 992 576 L727 575 Q713 576 715 563 L714 424 Q713 412 726 413 Z" fill="#ffffff" stroke="#365d4d" stroke-width="2"/>
+<text x="734" y="447" font-size="19" font-weight="bold">Optimize &amp; simulate</text>
+<text x="734" y="478" font-size="15">CP-SAT · hard constraints</text>
+<text x="734" y="504" font-size="15">Shapley · selected members</text>
+<text x="734" y="530" font-size="15">Seeded cost / capacity model</text>
+<path d="M1072 413 Q1223 410 1374 413 Q1387 412 1386 425 L1385 564 Q1386 577 1374 576 L1073 575 Q1059 576 1061 563 L1060 424 Q1059 412 1072 413 Z" fill="#e7f0e4" stroke="#365d4d" stroke-width="2"/>
+<text x="1080" y="447" font-size="19" font-weight="bold">Decision workspace</text>
+<text x="1080" y="478" font-size="15">Before / after comparison</text>
+<text x="1080" y="504" font-size="15">Feasibility + reasons + sources</text>
+<text x="1080" y="530" font-size="15">Session history · report preview</text>
+<path d="M312 492 Q337.0 489.0 362 492" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M658 492 Q683.0 489.0 708 492" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1004 492 Q1029.0 489.0 1054 492" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M858 314 Q685.5 356.5 513 405" fill="none" stroke="#365d4d" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+<text x="685.5" y="345.5" text-anchor="middle" font-size="13">Human verification + persisted lineage · planned</text>
+<path d="M52 623 Q700 619 1386 623" fill="none" stroke="#9db5a0" stroke-width="1.5"/>
+<text x="52" y="657" font-size="16">FastAPI modular monolith + React · same-origin web application</text>
+<text x="52" y="687" font-size="15">PostgreSQL: readiness probe only. Business persistence, OCR provider and trained models are future work.</text>
+<text x="52" y="721" font-size="14">Original hand-drawn SVG · solid = implemented path · dashed = planned integration · synthetic results are not model benchmarks</text>
+</g></svg>
