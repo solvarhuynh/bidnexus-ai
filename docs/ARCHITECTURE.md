@@ -65,9 +65,9 @@ Các thuật toán nhận contract Pydantic, chạy độc lập với HTTP, dat
 
 | Phần | Vị trí |
 | --- | --- |
-| Hợp đồng dùng chung, HTTP, môi trường chạy và giao diện | [Full-stack](../backend/platform/README.md) |
-| PDF runtime trong package FastAPI, bộ sinh dataset tại `data/`, cấu hình thực nghiệm | [AI/ML](../backend/intelligence/README.md) |
-| Điều kiện, liên danh, Shapley, danh mục và mô phỏng trong package `bidnexus.decision` | [Optimization](../backend/decision-engine/README.md) |
+| Hợp đồng dùng chung, HTTP, môi trường chạy và giao diện | [Platform](../backend/platform/README.md) |
+| PDF runtime trong package FastAPI, bộ sinh dataset tại `data/`, cấu hình thực nghiệm | [Intelligence · AI/ML](../backend/intelligence/README.md) |
+| Điều kiện, liên danh, Shapley, danh mục và mô phỏng trong package `bidnexus.decision` | [Decision Engine](../backend/decision-engine/README.md) |
 
 Dependency khóa bằng uv và npm. Docker build chỉ lấy mã runtime và hai fixture synthetic. Các phần API và data contracts bên dưới mô tả các ranh giới và hướng tích hợp tiếp.
 
@@ -82,9 +82,9 @@ Một developer cần hiểu đường đi từ trình duyệt đến database v
 Cách này giữ startup, deployment và debug đơn giản, đồng thời yêu cầu kỷ luật về ranh giới module. Tách worker hoặc service khi có số đo về tải OCR, độ trễ hoặc nhu cầu cách ly. Quản lý dependency bằng uv và npm lockfile. Tạo migration đầu tiên khi milestone có thực thể cần lưu.
 
 
-# Hợp đồng API
+## Hợp đồng API
 
-## Đã triển khai
+### Đã triển khai
 
 | Method và path | Response |
 | --- | --- |
@@ -93,7 +93,7 @@ Cách này giữ startup, deployment và debug đơn giản, đồng thời yêu
 
 Probe dùng cho môi trường nội bộ và phản hồi không chứa định danh DB hay lỗi driver. Xem OpenAPI hiện hành qua backend `/docs`.
 
-## API prototype synthetic
+### API prototype synthetic
 
 | Method và path | Đầu vào và đầu ra |
 | --- | --- |
@@ -105,9 +105,9 @@ Probe dùng cho môi trường nội bộ và phản hồi không chứa định
 
 Lấy `defaults` từ `GET /api/v1/demo` rồi chỉnh trường cần thử. `cost_deltas_vnd` dùng VND nguyên, `minimum_margin_bps` và `workload_bps` dùng điểm cơ bản, với `10000` là 100%. `locked_ids` giữ trạng thái chọn của phương án cơ sở, `forced_ids` yêu cầu chọn và `withdrawn_ids` loại ứng viên. Kịch bản hợp lệ nhưng vô nghiệm trả HTTP 200 với trạng thái `INFEASIBLE`. Dữ liệu điều khiển sai trả 422. Lỗi upload được phân biệt theo loại, giới hạn, thời gian và tình trạng parser. Dữ liệu demo và kết quả xử lý nằm trong request/response hoặc phiên xem hiện tại.
 
-## Thiết kế API nghiệp vụ có lưu trữ
+### Thiết kế API nghiệp vụ có lưu trữ
 
-Các route dưới đây dự kiến theo prefix `/api/v1`. Kiểu sử dụng các contract trong [DATA_CONTRACTS.md](ARCHITECTURE.md#data-contracts). Các payload command chi tiết sẽ được xác nhận trong milestone sở hữu trước khi đăng ký route.
+Các route dưới đây dự kiến theo prefix `/api/v1`. Kiểu sử dụng các contract trong [data contracts](ARCHITECTURE.md#data-contracts). Các payload command chi tiết sẽ được xác nhận trong milestone sở hữu trước khi đăng ký route.
 
 | Method và đường dẫn tương đối | Đầu vào và ý nghĩa của response dự kiến |
 | --- | --- |
@@ -134,11 +134,11 @@ Các route dưới đây dự kiến theo prefix `/api/v1`. Kiểu sử dụng c
 Dùng JWT để xác thực, tenant từ ngữ cảnh xác thực, RBAC cho thao tác và kiểm ownership cho từng thực thể. Thiết kế 401 khi chưa xác thực, 403 khi thiếu quyền thao tác, 404 cho bản ghi không nhìn thấy, 409 khi version cũ/xung đột, 422 khi payload sai, 503 khi dependency tạm thời mất. Lỗi có mã ổn định, thông điệp an toàn và correlation ID. Các lệnh ghi hỗ trợ khóa idempotency khi milestone có retry và dùng kiểm tra phiên bản trước khi lưu. Với tác vụ dài, cần chốt hợp đồng poll job trước khi đưa endpoint 202 vào sử dụng.
 
 
-# Data contracts
+## Data contracts
 
 [Models Pydantic](../backend/platform/backend/src/bidnexus/contracts/models.py) là schema trao đổi M0. Chúng chưa tạo bảng hoặc xác minh quan hệ qua database. Mọi bản ghi có `id: UUID` và `tenant_id: UUID`. UUID là tham chiếu khi cột dưới có hậu tố `_id`. Dấu `?` chỉ trường tùy chọn, `[]` chỉ danh sách có thể rỗng mặc định khi được ghi rõ.
 
-## Kiểu dùng chung và nguồn gốc
+### Kiểu dùng chung và nguồn gốc
 
 - VND là số nguyên strict. Giá và chi phí không âm. Lợi nhuận và giá trị mục tiêu có dấu. Biên lợi nhuận tính trên doanh thu, lưu basis points nguyên từ 0 đến 9.999. Chuyển đổi và quy tắc làm tròn tại boundary.
 - Datetime có timezone, lưu UTC khi ghi dữ liệu và hiển thị theo múi giờ người dùng. Khoảng thời gian nửa mở `[start,end)` với `start < end`. Tài nguyên chỉ cộng trong cùng đơn vị và thời đoạn tương thích.
@@ -146,7 +146,7 @@ Dùng JWT để xác thực, tenant từ ngữ cảnh xác thực, RBAC cho thao
 - Provenance gồm source type, URL nếu có, thời điểm thu thập, phiên bản, checksum, quyền sử dụng, synthetic, verification status và seed cho nguồn synthetic. Tài liệu yêu cầu hash/version trùng với provenance. Hồ sơ nguồn, bằng chứng và kết quả thẩm định có trạng thái xác minh riêng. UNKNOWN phải giữ khi không đủ căn cứ.
 - Xác định actor và tenant từ ngữ cảnh xác thực ở các milestone ghi dữ liệu. Từ chối tham chiếu không tồn tại, khác tenant hoặc hết consent ở lớp ứng dụng. Validator Pydantic kiểm schema, còn quyền truy cập và tính nhất quán xuyên bản ghi được xử lý ở service và tầng lưu trữ.
 
-## Data dictionary
+### Data dictionary
 
 | Entity | Trường ngoài ID và tenant | Quan hệ, nguồn và lỗi cần kiểm |
 | --- | --- | --- |

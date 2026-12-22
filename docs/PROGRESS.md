@@ -25,7 +25,7 @@ Giữ ba thư mục theo vai trò và dùng FastAPI modular monolith, React/Vite
 | Playwright qua Nginx | Thấy B+C lãi 205 triệu VND, A+C lãi 160 triệu sau tăng chi phí B, ép A+B vô nghiệm do cần 14 người trong khi có 12, và Y rút thì X+Z. Kiểm PDF mẫu, multipart upload, văn bản trang nguồn, báo cáo và chiều ngang tại 390 px. |
 | Playwright qua Vite | Frontend kiểm điểm vào phát triển với Uvicorn thật sau khi giữ Host gốc qua proxy Vite. Các ca kịch bản, reset, upload và trạng thái lỗi PDF đã qua. |
 | Phản hồi local | 20 POST nối tiếp qua HTTP/Nginx trên bốn kịch bản demo. p95 40,48 ms, lớn nhất 44,52 ms, tính từ gửi request đến đọc JSON. Đây là số đo của một lần chạy local với fixture nhỏ. |
-| QA bảo mật | Đã rà soát local luồng PDF, consent, biên API và hash/integrity dependency. Chưa tra cơ sở dữ liệu advisory hoặc kiểm thử môi trường chia sẻ. Đã sửa `.gitignore` để checkout mới có script mà test và hướng dẫn sử dụng. |
+| QA bảo mật | Đã rà soát local luồng PDF, consent, biên API và hash/integrity dependency. Lần rà soát nền tảng chưa tra cơ sở dữ liệu advisory hoặc kiểm thử môi trường chia sẻ. Đã sửa `.gitignore` để checkout mới có script mà test và hướng dẫn sử dụng. |
 
 ### Mốc tiếp theo
 
@@ -48,7 +48,7 @@ Xác nhận quyền sử dụng HSMT và thông tin tích hợp VNPT. Hoàn thi�
 2. Vào **Điều hành kịch bản**, xem danh mục cơ sở và đổi chi phí gói B thêm `70` triệu đồng. Bấm **Tính lại kịch bản** và so sánh hai cột. Giải thích rằng lợi nhuận là doanh thu trừ chi phí theo giả định trúng và thực hiện các gói đã chọn.
 3. Bấm **Đặt lại**, ép chọn A và B rồi tính lại. Chỉ ra giới hạn 12 người và trạng thái `INFEASIBLE`.
 4. Đặt lại, cho Y rút và tính lại. Mở **Liên danh** để xem X+Z, đối chiếu nguyên nhân Y+Z không đạt ở ca cơ sở và xem Fair Share theo thành viên được chọn.
-5. Mở **Hồ sơ và báo cáo** để xem kịch bản và bản xem trước trong phiên hiện tại. Các mốc lưu bền, duyệt và xuất file được theo dõi tại [ROADMAP.md](PROGRESS.md#lộ-trình).
+5. Mở **Hồ sơ và báo cáo** để xem kịch bản và bản xem trước trong phiên hiện tại. Các mốc lưu bền, duyệt và xuất file được theo dõi tại [lộ trình](PROGRESS.md#lộ-trình).
 
 
 ## Phạm vi sản phẩm
@@ -68,7 +68,7 @@ Câu hỏi trung tâm là nên dự gói nào, cùng ai, và nếu trúng có đ
 6. Live Control Center cho phép thay giả định, khóa hoặc ép chọn, so sánh trước/sau, duyệt và hoàn tác có lịch sử.
 7. Xuất checklist có dẫn nguồn, dự toán, phân công và bản nháp DOCX/XLSX sau duyệt.
 
-MVP giới hạn ở một ngành. Dự báo xác suất thắng, camera/robot và ERP thuộc phạm vi mở rộng khi có dữ liệu và nhu cầu xác nhận. Câu hỏi pháp lý, tư cách và thỏa thuận cuối cùng do người có thẩm quyền xét. Trạng thái triển khai hiện tại ở [PROGRESS.md](PROGRESS.md), ca chấp nhận ở [DEMO.md](PROGRESS.md#kịch-bản-chấp-nhận).
+MVP giới hạn ở một ngành. Dự báo xác suất thắng, camera/robot và ERP thuộc phạm vi mở rộng khi có dữ liệu và nhu cầu xác nhận. Câu hỏi pháp lý, tư cách và thỏa thuận cuối cùng do người có thẩm quyền xét. Trạng thái triển khai hiện tại ở [PROGRESS.md](PROGRESS.md), ca chấp nhận ở [kịch bản chấp nhận](PROGRESS.md#kịch-bản-chấp-nhận).
 
 
 ## Lộ trình
@@ -90,3 +90,13 @@ Các mốc dưới đây mô tả điều kiện hoàn thiện nghiệp vụ v�
 | M9 · Bid Execution & Export | M8 duyệt được snapshot. | Checklist, dự toán, phân công, dẫn nguồn, báo cáo rủi ro, DOCX/XLSX. | Kiểm quyền xuất, dữ liệu và citation đúng phiên bản đã duyệt. |
 | M10 · Integration, Evaluation & Security | M2–M9 chạy được. | End-to-end, đánh giá AI, solver và hardening, benchmark có nguồn. | Kiểm tenant/RBAC, file upload, lỗi provider, log, các ca demo và chỉ số thực đo. |
 | M11 · Deployment & Hackathon Demo | M10 qua nghiệm thu và có quyền môi trường. | Triển khai, runbook, kịch bản bảy bước và phương án khôi phục. | Smoke thực tế, demo tính lại từ input và xác nhận số đo/giới hạn. |
+
+
+## Rà soát giao diện và triển khai · 22/12/2026
+
+- Gom tài liệu về ba file chính, giữ API/data contracts, ADR, dữ liệu, bảo mật và lộ trình. Đổi tên module thành Intelligence, Decision Engine và Platform.
+- README dùng banner sẵn có và SVG pipeline nguyên bản theo phong cách vẽ tay. Sơ đồ phân biệt đường xử lý PDF hiện tại, fixture quyết định và bước xác minh/tích hợp dự kiến.
+- Kiểm advisory dependency: `npm audit` trên toàn bộ dependency frontend (gồm dev) và `pip-audit` trên dependency production xuất từ uv lock đều không phát hiện lỗ hổng đã biết trong lần chạy này. Kết quả phụ thuộc cơ sở dữ liệu advisory tại thời điểm kiểm, không thay thế kiểm thử bảo mật ứng dụng.
+- Kiểm liên kết local: mục tiêu tài liệu/code đều tồn tại; ảnh giao diện được bổ sung khi bản giao diện mới hoàn thiện. SVG hợp lệ theo bộ đọc XML.
+
+Bằng chứng kiểm thử và URL triển khai của đợt này được cập nhật sau khi hoàn tất kiểm tra thực tế. Các kết quả nghiệm thu nền tảng phía trên thuộc lần chạy trước khi làm mới giao diện.
