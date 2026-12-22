@@ -1,7 +1,5 @@
 <div align="center">
   <img src="docs/access/banner.gif" alt="BidNexus AI — VNPT AI Hackathon 2026" width="82%" />
-  <h1>BidNexus AI</h1>
-  <p>Đọc hồ sơ. Chọn đối tác. Tối ưu danh mục.</p>
   <p>
     <img src="https://img.shields.io/badge/VNPT_AI_Hackathon-2026-236547?style=flat-square" alt="VNPT AI Hackathon 2026" />
     <img src="https://img.shields.io/badge/Track_1-The_Dreamer-456b5a?style=flat-square" alt="Track 1 — The Dreamer" />

@@ -119,6 +119,10 @@ Mốc tiếp theo giữ nguyên: chờ người dùng cung cấp dataset có quy
 
 ## Giao diện và Expo Go
 
-Web dùng Geist, biểu đồ chuyển chỉ số, menu thu gọn và chế độ giảm chuyển động. Trên Modal, đã thử 8 màn hình ở 390, 820 và 1280 px, kiểm tra gói B tăng chi phí, ép A+B và Y rút. Smoke test bao gồm PDF mẫu. Backend local có 56 test sau khi thêm cấu hình Gemini tùy chọn.
+Web dùng Be Vietnam Pro cho nội dung và Manrope cho tiêu đề/số liệu. Bản chỉnh tiếp bổ sung bóng nhiều lớp, tab/menu trượt, biểu đồ chuyển dữ liệu, số liệu chuyển giá trị, ánh sáng theo chuột trên khối lợi nhuận và skeleton chờ tải. Sửa specificity CSS để nút phụ giữ đúng màu. Runtime web trên Modal tương ứng commit `478a796`. README bỏ tiêu đề và câu lặp dưới banner. Các quyết định và nguồn tham khảo nằm trong [hướng dẫn thiết kế](DEVELOPMENT.md#thiết-kế-và-nguồn-tham-khảo).
 
-App Expo SDK 58 có bốn tab dùng API demo. Đã kiểm tra TypeScript, Expo Doctor, bundle Android/iOS và thao tác qua bản xem trước React Native Web kết nối API Modal. Kiểm chứng trên điện thoại thật còn chờ.
+Trên Modal, đã thử 8 màn hình ở 390, 820 và 1280 px, không tràn ngang hay có JavaScript `pageerror` trong lần kiểm. Form thật cho kết quả B+C 205 triệu, tăng chi phí B thì A+C 160 triệu, ép A+B không khả thi và Y rút còn XZ. HTTP smoke qua, gồm PDF mẫu hai trang. Kiểm bàn phím chuyển tab nguồn lực và tăng slider nhân sự, cùng chế độ giảm chuyển động hiển thị ngay số liệu đích. Ảnh tổng quan và kịch bản trong README được chụp lại từ Modal. Frontend lint/typecheck/build qua local và build Node 22 trong image Modal. Backend local có 56 test từ lần bổ sung cấu hình Gemini tùy chọn; đợt chỉnh UI này không đổi backend.
+
+App Expo SDK 58 có bốn tab dùng API demo, font tương ứng với web, bóng nhẹ, nền tab trượt, phản hồi nhấn và haptics. Đã kiểm tra TypeScript, Expo Doctor 20/20 và bundle Android/iOS. Bản xem trước React Native Web gọi API Modal qua cùng origin, tăng chi phí B được 160 triệu, đặt lại 205 triệu, Y rút còn XZ và đọc PDF mẫu hai trang, không có JavaScript `pageerror` trong lần thử. Kiểm chứng render, tốc độ animation và haptics trên điện thoại thật còn chờ.
+
+`npm audit` của app còn 16 cảnh báo dependency bắc cầu (5 moderate, 11 high), gồm chuỗi Expo tooling → plist/minimatch và react-native-svg → css-what. `npm audit fix` tương thích chưa giải quyết hết. Đề xuất `--force` đổi major Expo/SVG nên chưa áp dụng trong đợt chỉnh UI. Cần theo dõi bản vá tương thích trước khi phát hành app production. Kết quả audit frontend bằng 0 không bao gồm app mobile.
