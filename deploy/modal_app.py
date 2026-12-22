@@ -10,7 +10,7 @@ PLATFORM = ROOT / "backend" / "platform"
 APP_NAME = "bidnexus-ai"
 # Match the active workspace. Override only when deploying to another Modal account.
 PUBLIC_ORIGIN = os.environ.get(
-    "BIDNEXUS_PUBLIC_ORIGIN", "https://trungnghia1862--bidnexus-ai-web.modal.run"
+    "BIDNEXUS_PUBLIC_ORIGIN", "https://trungnghia1862--bidnexus-ai-web.us-east.modal.run"
 )
 
 image = (
@@ -22,7 +22,9 @@ image = (
     )
     .run_commands("cd /app/frontend && npm ci && npm run build && rm -rf node_modules")
     .add_local_dir(PLATFORM / "backend" / "src", "/app/backend/src", copy=True)
-    .add_local_file(PLATFORM / "backend" / "pyproject.toml", "/app/backend/pyproject.toml", copy=True)
+    .add_local_file(
+        PLATFORM / "backend" / "pyproject.toml", "/app/backend/pyproject.toml", copy=True
+    )
     # The PDF sandbox runs Python with -I, so source must be installed rather than
     # exposed only through PYTHONPATH (which isolated Python deliberately ignores).
     .run_commands("python -m pip install --no-deps /app/backend")
