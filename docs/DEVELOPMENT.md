@@ -120,6 +120,64 @@ M0 chưa có dataset gắn nhãn hay kết quả benchmark. Định nghĩa run m
 Đo recall điều khoản bắt buộc ≥95%, citation accuracy ≥90%, 0 vi phạm ràng buộc cứng và p95 tính lại <3 giây như mục tiêu tham chiếu proposal. Công bố cỡ mẫu, phần cứng và cấu hình cùng kết quả, kèm giới hạn của mẫu. Đưa trường hợp thiếu căn cứ sang duyệt tay.
 
 
+## Skill cho ML và hệ thống
+
+Đã khảo sát [Machine Learning trên mdskills](https://www.mdskills.ai/tags/machine-learning) và đối chiếu nội dung với repo gốc. Cài chọn lọc chín skill vào thư mục Codex mặc định `~/.codex/skills`; các skill mới có hiệu lực từ lượt hội thoại tiếp theo. Đây là hướng dẫn cho agent, không cài thư viện training vào ứng dụng hoặc cung cấp model đã huấn luyện.
+
+Nguồn **HF** là repo chính chủ [huggingface/skills](https://github.com/huggingface/skills/tree/a36995947892afcd42e27f168c9d9962f54ff273), cố định tại `a36995947892afcd42e27f168c9d9962f54ff273`. Nguồn **WS** là bộ cộng đồng [wshobson/agents](https://github.com/wshobson/agents/tree/9b7e23a38c2224c4e5d04bcda73b690a529f9e97), cố định tại `9b7e23a38c2224c4e5d04bcda73b690a529f9e97`.
+
+| Skill | Nguồn | Áp dụng cho BidNexus |
+| --- | --- | --- |
+| `train-sentence-transformers` | HF | Embedding retrieval và CrossEncoder reranker: chọn loss theo dữ liệu, hard negatives, evaluator, baseline, smoke test và resume. |
+| `trl-training` | HF | Fine-tune LLM bằng SFT/LoRA hoặc preference training khi có dữ liệu đúng dạng; không dùng làm pipeline PhoBERT classification. |
+| `huggingface-datasets` | HF | Khảo sát metadata, split, hàng dữ liệu và Parquet qua Dataset Viewer; không thay quy trình kiểm quyền và chia hồ sơ nội bộ. |
+| `huggingface-trackio` | HF | Ghi và đọc metric từng run; khởi đầu với log nội bộ, chưa bật Space đồng bộ. |
+| `hf-cli` | HF | Kiểm model/dataset, tải revision cố định, quản lý cache; tra `--help` theo CLI thực tế trước khi dùng lệnh. |
+| `llm-evaluation` | WS | Thiết kế bộ kiểm trích xuất/RAG, regression và đánh giá người; ưu tiên độ đúng schema, nguồn và trang của HSMT. |
+| `architecture-patterns` | WS | Ranh giới module, chiều dependency và adapter; áp dụng trong modular monolith hiện tại. |
+| `api-design-principles` | WS | REST, validation, mã lỗi, phân trang và hợp đồng OpenAPI cho FastAPI. |
+| `python-testing-patterns` | WS | Pytest, fixture, mock ranh giới dịch vụ, ca biên và async theo cấu trúc test hiện có. |
+
+Kết hợp với các skill đã có: `hackathon-guarded-data` cho provenance/split, `hackathon-test-evidence` cho bằng chứng chạy, `modal-run-lifecycle` cho vòng đời job và `repo-file-lifecycle` cho checkpoint/artifact. Đọc đầy đủ các reference bắt buộc của skill được chọn trước khi viết code. Các ví dụ cần chỉnh theo phiên bản thư viện, dữ liệu và contract thực tế; không sao chép cả scaffold vào repo.
+
+### Chọn đúng quy trình huấn luyện
+
+- **PhoBERT phân loại điều khoản:** dùng Transformers sequence classification, đúng tokenizer và bước tách từ theo model card. So keyword/regex và frozen encoder + classifier với fine-tune; đo macro-F1, từng lớp và mandatory-clause recall. Xác định single-label hay multi-label từ hướng dẫn gắn nhãn trước khi chọn loss. TRL không phải trainer cho nhiệm vụ này.
+- **Embedding và reranker:** dùng `train-sentence-transformers`, tạo query–evidence và negative từ split train. Đánh giá BM25, BGE-M3 nguyên bản, hybrid và reranker trên cùng corpus/split bằng Recall@K, MRR, nDCG@K cùng latency. Kiểm hỗ trợ kiến trúc, pooling, prefix và độ dài của checkpoint cụ thể; không mặc định generic trainer giữ đủ dense/sparse/multivector của BGE-M3. Thay NanoBEIR tiếng Anh trong mẫu bằng tập HSMT tiếng Việt khi báo chất lượng sản phẩm.
+- **LLM trích xuất:** dùng `trl-training` khi đã có cặp đầu vào–đầu ra được duyệt và baseline prompt/RAG. Ưu tiên SFT/LoRA khi phù hợp tài nguyên; DPO/GRPO cần dữ liệu preference/reward và mục tiêu riêng. Đo field F1, schema validity, citation/page accuracy và unsupported-claim rate; LLM judge hoặc ROUGE đơn lẻ không đủ xác nhận đúng điều kiện HSMT.
+
+Khi bắt đầu milestone model, thực hiện theo thứ tự:
+
+1. Kiểm quyền, nhãn, phiên bản và trùng lặp; chia theo tender/document, giữ các phiên bản cùng gói trong một split. Khóa test, chỉ chọn hyperparameter/threshold bằng validation. Không chia ngẫu nhiên các chunk của cùng hồ sơ qua train/test.
+2. Lưu baseline và manifest theo [schema hiện có](../backend/intelligence/configs/experiment.schema.json): commit, seed, dataset/split, môi trường, cấu hình và kết quả. Pin thêm model revision, tokenizer, preprocessing và dependency trong cấu hình được dẫn bởi manifest.
+3. Kiểm tiny batch/overfit và smoke run `max_steps=1` trước job dài; kiểm tensor/label, evaluator và đường dẫn lưu. Dùng tập nhỏ để kiểm kỹ thuật, không dùng điểm smoke làm benchmark.
+4. Với Modal, tạo job GPU riêng có thời gian tối đa, ngân sách, checkpoint trên Volume và resume; không gắn training vào web CPU hiện tại. Chọn batch/precision/LoRA theo GPU và phiên bản thư viện đã khóa, không tự mở sweep hay tăng quy mô.
+5. Chọn checkpoint bằng validation; so với baseline trên test đã khóa sau khi chốt cấu hình. Ghi lỗi theo trang/lớp, cỡ mẫu, latency, bộ nhớ/chi phí và giới hạn. Đổi model hoặc reindex chỉ sau khi kiểm contract, chất lượng và cách rollback.
+
+### Quy tắc khi dùng và cập nhật skill
+
+Mẫu sentence-transformers có public Hub push cuối run; Trackio có thể tự tạo Space công khai; skill datasets có ví dụ upload agent session. Với repo này, bỏ bước `push_to_hub` và tự tạo Space khỏi script được áp dụng, dùng `report_to="none"` hoặc tracker nội bộ đã cấu hình. Không upload lịch sử phiên Codex/Claude. Nếu nhiệm vụ sau có chia sẻ artifact, dùng đích được chỉ định và thiết lập private phù hợp. Đây là điều chỉnh cho các mặc định cụ thể của upstream; bản skill cài đặt vẫn giữ nguyên để đối chiếu nguồn.
+
+Không thay shared Pydantic contract theo ví dụ entity thuần Python hoặc tạo microservice chỉ để khớp mẫu kiến trúc. Giữ `/api/v1` và cập nhật cả caller khi được giao đổi API. Chỉ thêm test chứng minh hành vi có ý nghĩa. Skill không thay quyền sử dụng dữ liệu, bằng chứng benchmark hoặc review mã.
+
+Cài lại trên máy khác bằng helper có sẵn của Codex, giữ nguyên cả thư mục reference/script:
+
+```powershell
+$skillInstaller = Join-Path $env:USERPROFILE '.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py'
+python $skillInstaller --repo huggingface/skills --ref a36995947892afcd42e27f168c9d9962f54ff273 --path `
+  skills/trl-training skills/train-sentence-transformers skills/huggingface-datasets `
+  skills/huggingface-trackio skills/hf-cli
+python $skillInstaller --repo wshobson/agents --ref 9b7e23a38c2224c4e5d04bcda73b690a529f9e97 --path `
+  plugins/backend-development/skills/architecture-patterns `
+  plugins/backend-development/skills/api-design-principles `
+  plugins/llm-application-dev/skills/llm-evaluation `
+  plugins/python-development/skills/python-testing-patterns
+```
+
+Helper dừng nếu thư mục đích đã tồn tại. Khi cập nhật, kiểm diff upstream và reference/script, cài revision mới vào thư mục staging ngoài vùng tự nhận skill bằng `--dest`, so hash với nguồn rồi mới thay đúng skill đã chọn. Giữ thay đổi cục bộ và bản có thể khôi phục; cập nhật SHA cùng bằng chứng ở đây và PROGRESS. Không tự cập nhật toàn bộ từ nhánh `main`. Nếu cấu hình Codex ở nơi khác, điều chỉnh đường dẫn helper/`--dest` theo máy.
+
+Không chọn `ml-pipeline-workflow` ở revision WS trên vì chỉ có `SKILL.md` trong khi nội dung dẫn tới reference/asset không tồn tại. Không cài các bộ agent tự vận hành diện rộng từ catalog. Tên cũ `hugging-face-model-trainer`/`hugging-face-evaluation` không còn là thư mục trong revision HF đã kiểm; dùng đúng các skill hiện tại trong bảng.
+
 ## Bảo mật và phạm vi triển khai
 
 

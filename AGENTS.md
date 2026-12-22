@@ -6,6 +6,8 @@
 - Đọc [README.md](README.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [lộ trình](docs/PROGRESS.md#lộ-trình) và [PROGRESS.md](docs/PROGRESS.md). Sau đó đọc README của module phụ trách và tài liệu nghiệp vụ được dẫn. Xác định milestone hiện tại, kiểm code trước khi tạo tệp và chỉ bắt đầu mốc mới khi người dùng yêu cầu.
 - Proposal tiếng Việt `BidNexus-AI-Proposal-VN.docx` nằm cạnh thư mục clone trong workspace ban đầu. Nếu có quyền truy cập, xem mục 2, 4–7 và 9 để hiểu luồng, ràng buộc, phạm vi MVP và cách nghiệm thu. Giữ đường dẫn trong repo dùng được với bản clone mới. Hỏi khi cần nội dung proposal chưa có trong workspace và thông tin đó ảnh hưởng đến quyết định.
 - Dùng mã, cấu hình, test và bằng chứng chạy để xác định trạng thái. Các phương án trong proposal cần đối chiếu với triển khai. Giữ quy chuẩn kiến trúc và data contract khi thay đổi trong phạm vi. Ghi quyết định kiến trúc quan trọng bằng [ADR](docs/ARCHITECTURE.md#quyết-định-kiến-trúc--adr-0001).
+- Trước khi làm dữ liệu, fine-tuning, đánh giá hoặc backend, xem [bộ skill và cách áp dụng](docs/DEVELOPMENT.md#skill-cho-ml-và-hệ-thống). Chọn skill theo nhiệm vụ; giữ ba module, shared Pydantic contract và API hiện có. Skill là hướng dẫn, không phải bằng chứng chất lượng mô hình.
+- Với mẫu training từ skill, thay mặc định public Hub push/cloud tracker bằng checkpoint và log nội bộ. Chỉ upload model/dataset/metrics khi nằm trong phạm vi được giao; không upload lịch sử phiên Codex/Claude. Việc cài skill không khởi chạy training, GPU job hay sweep. PhoBERT classification, embedding/reranker và LLM dùng pipeline cùng tiêu chí đánh giá riêng.
 
 ## Quyền sở hữu
 

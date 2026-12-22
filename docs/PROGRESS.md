@@ -145,3 +145,15 @@ Runtime mới trên [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.moda
 | GitHub Actions | [Run 51073179999](https://github.com/solvarhuynh/bidnexus-ai/actions/runs/51073179999) cho nguồn `4fb0147`: backend lint/test, frontend lint/typecheck/build và mobile typecheck/bundle Android/iOS đều thành công. |
 
 Kính web là mô phỏng CSS/SVG, chưa có khúc xạ nền native của Apple. Chưa đo frame rate trên thiết bị yếu hoặc kiểm trực tiếp tùy chọn giảm trong suốt của hệ điều hành; đã kiểm fallback tăng tương phản dùng chung CSS. Phiên bản Motion hiện tại đọc tùy chọn giảm chuyển động lúc khởi tạo, cần reload sau khi đổi tùy chọn. `/ready` trên Modal vẫn trả 503 do chưa cấu hình PostgreSQL; đây là trạng thái đã biết của public synthetic demo. Backend, model và milestone dữ liệu không đổi trong đợt này.
+
+## Skill cho ML và hệ thống · 22/12/2026
+
+Đã khảo sát 12 mục ở nhóm Machine Learning của [mdskills](https://www.mdskills.ai/tags/machine-learning), đối chiếu repo gốc và cài chín skill chọn lọc vào Codex local. Năm skill chính chủ Hugging Face: `trl-training`, `train-sentence-transformers`, `huggingface-datasets`, `huggingface-trackio`, `hf-cli` tại revision `a36995947892afcd42e27f168c9d9962f54ff273`. Bốn skill cộng đồng từ wshobson/agents: `architecture-patterns`, `api-design-principles`, `llm-evaluation`, `python-testing-patterns` tại revision `9b7e23a38c2224c4e5d04bcda73b690a529f9e97`.
+
+Kiểm đầy đủ 52 tệp đã cài, gồm reference và script: Git blob hash khớp tree của hai revision, có frontmatter name/description tương ứng chín skill. Đã đọc hướng dẫn chính và rà các mẫu liên quan đến training, tracking và upload. Không chạy các script training đi kèm. Bỏ qua `ml-pipeline-workflow` thiếu reference/asset tại revision được kiểm.
+
+[DEVELOPMENT](DEVELOPMENT.md#skill-cho-ml-và-hệ-thống) ghi nguồn, lệnh cài tái lập, cách cập nhật revision và ba luồng riêng cho PhoBERT, embedding/reranker, LLM. AGENTS dẫn tới phần này và ghi điều chỉnh public Hub push, cloud tracking, session upload theo phạm vi repo. `docs/` giữ ba file Markdown chính.
+
+Kiểm 33 liên kết local trong ba tài liệu thay đổi đều tồn tại, gồm heading đích; `git diff --check` qua. Không chạy lại test/build ứng dụng cho thay đổi hướng dẫn và tài liệu này.
+
+Đợt này chỉ cài hướng dẫn và cập nhật tài liệu: chưa cài dependency ML vào ứng dụng, chưa train, chưa cấp GPU, chưa upload dataset/model/metrics và chưa tạo điểm benchmark. Chờ dataset có quyền sử dụng, nhãn và split trước milestone mô hình. Runtime web/app và bản deploy giữ nguyên.
