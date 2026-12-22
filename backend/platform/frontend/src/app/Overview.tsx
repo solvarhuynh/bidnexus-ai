@@ -1,81 +1,92 @@
-import type { CSSProperties } from 'react'
+import { useState } from 'react'
 import type { Comparison, DemoCatalog } from '../lib/demo'
+import { NavIcon } from './NavIcon'
 import { formatBps, formatMoney, formatNumber, Panel, StatusBadge } from './ui'
 
-export function Overview({ catalog, result }: { catalog: DemoCatalog; result: Comparison | undefined }) {
-  const decision = result?.scenario
-  const capacity = result?.input.staff_capacity ?? catalog.defaults.staff_capacity
-  const used = decision?.peak_staff
-  const utilization = used == null || capacity === 0 ? 0 : Math.min(100, used / capacity * 100)
-  const maxRevenue = Math.max(1, ...catalog.bids.map((bid) => bid.revenue_vnd))
-  return <div className="stack overview">
-    <section className="overview-summary" aria-label="Kết quả hiện tại">
-      <div className="selected-summary">
-        <div className="summary-label">Danh mục được chọn {decision && <StatusBadge status={decision.status} />}</div>
-        <strong>{decision ? decision.selected.join(' + ') || 'Chưa có' : 'Đang tính…'}</strong>
-        <a href="#live-control">Điều chỉnh kịch bản <span aria-hidden="true">↗</span></a>
+function More({ page, label }: { page: string; label: string }) {
+  return <a className="more" href={'#' + page} aria-label={label} title={label}><NavIcon name="arrow" /></a>
+}
+
+function Capacity({ result }: { result: Comparison }) {
+  const [staff, setStaff] = useState(true)
+  const used = staff ? result.scenario.peak_staff : result.scenario.peak_equipment
+  const capacity = staff ? result.input.staff_capacity : result.input.equipment_capacity
+  const ratio = capacity && used !== null ? used / capacity : null
+  return <Panel title="Nguồn lực" action={<div className="switcher">
+    <button aria-pressed={staff} onClick={() => setStaff(true)}>Nhân sự</button>
+    <button aria-pressed={!staff} onClick={() => setStaff(false)}>Thiết bị</button>
+  </div>}>
+    <div className="gauge" aria-live="polite">
+      <svg viewBox="0 0 240 130" aria-hidden="true">
+        {Array.from({ length: 51 }, (_, i) =>
+          <path key={i} d="M12 120h25" transform={'rotate(' + i * 3.6 + ' 120 120)'}
+            stroke={ratio !== null && i < Math.round(ratio * 51) ? 'currentColor' : '#e8ebe9'}
+            style={{ animationDelay: i * 8 + 'ms' }} strokeWidth="3.7" strokeLinecap="round" />)}
+      </svg>
+      <div key={String(staff)}><strong>{ratio === null ? '—' : Math.round(ratio * 100) + '%'}</strong>
+        <span>{used ?? '—'} / {capacity} {staff ? 'người' : 'bộ'}</span>
       </div>
-      <div className="summary-stat"><span>Lợi nhuận có điều kiện</span>
-        <strong>{formatMoney(decision?.profit_vnd ?? null)}</strong>
-        <span>Biên lợi nhuận <b>{formatBps(decision?.margin_bps ?? null)}</b></span>
-      </div>
-      <div className="summary-stat"><span>Nhân sự được bố trí</span>
-        <strong>{used == null ? '—' : formatNumber(used)}<small> / {capacity} người</small></strong>
-        <span>{used == null ? 'Chưa có phương án' : `${Math.max(0, capacity - used)} người còn khả dụng`}</span>
-      </div>
+    </div>
+  </Panel>
+}
+
+function Economics({ catalog }: { catalog: DemoCatalog }) {
+  const [profit, setProfit] = useState(false)
+  const rows = catalog.bids.map(bid => ({
+    id: bid.id,
+    values: profit ? [bid.revenue_vnd - bid.cost_vnd] : [bid.revenue_vnd, bid.cost_vnd],
+  }))
+  const max = Math.max(1, ...rows.flatMap(row => row.values.map(Math.abs)))
+  return <Panel title="Tài chính cơ sở" action={<div className="switcher">
+    <button aria-pressed={!profit} onClick={() => setProfit(false)}>Thu / chi</button>
+    <button aria-pressed={profit} onClick={() => setProfit(true)}>Lãi</button>
+  </div>}>
+    <div className="legend">{profit ? 'Lợi nhuận' : <><span>Doanh thu</span><span>Chi phí</span></>} · Triệu ₫</div>
+    <div className="chart" key={String(profit)}>
+      {rows.map(row => <div key={row.id} className="series">
+        <div>{row.values.map((value, index) =>
+          <div key={index} className="bar" style={{ height: Math.abs(value) / max * 100 + '%' }}
+            title={formatMoney(value)}><span>{formatNumber(value / 1e6)}</span></div>)}</div>
+        Gói {row.id}
+      </div>)}
+    </div>
+  </Panel>
+}
+
+export function Overview({ catalog, result }: { catalog: DemoCatalog; result?: Comparison }) {
+  if (!result) return null
+  const decision = result.scenario
+  return <div className="dashboard">
+    <section className="profit">
+      <div>Lợi nhuận dự kiến <More page="portfolio" label="Xem danh mục" /></div>
+      <div className="amount">{decision.profit_vnd === null ? <StatusBadge status={decision.status} /> :
+        <>{formatNumber(decision.profit_vnd / 1e6)} <small>triệu ₫</small></>}</div>
+      <dl>
+        <div><dt>Danh mục</dt><dd>{decision.selected.join(' + ') || '—'}</dd></div>
+        <div><dt>Biên lợi nhuận</dt><dd>{formatBps(decision.margin_bps)}</dd></div>
+      </dl>
     </section>
-
-    <div className="overview-grid">
-      <Panel title="Hiệu quả từng gói" action={<span className="chart-unit">Triệu đồng · cơ sở</span>}>
-        <div className="economics-chart">
-          <div className="chart-legend"><span><i className="revenue-key" />Doanh thu</span><span><i className="cost-key" />Chi phí</span></div>
-          <div className="bar-chart" role="img" aria-label={catalog.bids.map((bid) =>
-            `Gói ${bid.id}: doanh thu ${formatMoney(bid.revenue_vnd)}, chi phí ${formatMoney(bid.cost_vnd)}`).join('; ')}>
-            {catalog.bids.map((bid) => <div className="chart-group" key={bid.id}>
-              <div className="chart-bars" aria-hidden="true">
-                <div className="chart-bar revenue-bar" style={{ height: `${bid.revenue_vnd / maxRevenue * 100}%` }}><span>{formatNumber(bid.revenue_vnd / 1_000_000)}</span></div>
-                <div className="chart-bar cost-bar" style={{ height: `${bid.cost_vnd / maxRevenue * 100}%` }}><span>{formatNumber(bid.cost_vnd / 1_000_000)}</span></div>
-              </div>
-              <span>Gói {bid.id}</span>
-            </div>)}
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Nguồn lực hiện tại">
-        <div className="capacity-summary">
-          <div className="capacity-ring" style={{ '--usage': `${utilization}%` } as CSSProperties}>
-            <div><strong>{used == null ? '—' : formatNumber(utilization) + '%'}</strong><span>Nhân sự</span></div>
-          </div>
-          <dl className="capacity-legend">
-            <div><dt><i className="revenue-key" />Đã bố trí</dt><dd>{used == null ? '—' : used} người</dd></div>
-            <div><dt><i className="available-key" />Khả dụng</dt><dd>{used == null ? '—' : Math.max(0, capacity - used)} người</dd></div>
-          </dl>
-          <a className="text-link" href="#simulation">Xem mô phỏng vận hành</a>
-        </div>
-      </Panel>
-    </div>
-
-    <div className="overview-grid">
-      <Panel title="Gói thầu trong kịch bản" action={<a className="text-link" href="#portfolio">Xem danh mục</a>}>
-        <div className="table-wrap"><table>
-          <thead><tr><th>Gói thầu</th><th>Lợi nhuận cơ sở</th><th>Nhân sự</th><th>Lựa chọn hiện tại</th></tr></thead>
-          <tbody>{catalog.bids.map((bid) => <tr key={bid.id}>
-            <th scope="row"><span className="bid-avatar" aria-hidden="true">{bid.id}</span>Gói {bid.id}</th>
-            <td>{formatMoney(bid.revenue_vnd - bid.cost_vnd)}</td><td>{bid.staff} người</td>
-            <td>{decision ? <span className={decision.selected.includes(bid.id) ? 'selection-tag' : 'muted'}>
-              {decision.selected.includes(bid.id) ? 'Được chọn' : 'Chưa chọn'}</span> : '—'}</td>
-          </tr>)}</tbody>
-        </table></div>
-      </Panel>
-      <Panel title="Liên danh" action={<a className="text-link" href="#consortium">Chi tiết</a>}>
-        <div className="overview-partners">
-          <div className="partner-avatars" aria-hidden="true">{catalog.companies.map((company) => <span key={company.id}>{company.id}</span>)}</div>
-          <strong>{result ? result.consortium.options.length : '—'} phương án khả thi</strong>
-          <p className="muted">{result?.consortium.options.map((option) => option.member_ids.join(' + ')).join(' hoặc ') || 'Chờ kết quả đánh giá'}</p>
-          <p className="dataset-note">Bộ sinh: {catalog.dataset.generated_tenders} gói, {catalog.dataset.generated_companies} doanh nghiệp.<br />Màn hình dùng fixture A/B/C và X/Y/Z.</p>
-        </div>
-      </Panel>
-    </div>
-    <p className="overview-disclaimer">Lợi nhuận giả định các gói được chọn đều trúng thầu và thực hiện đúng dự toán.</p>
+    <Capacity result={result} />
+    <Economics catalog={catalog} />
+    <Panel title="Liên danh" action={<More page="consortium" label="Xem liên danh" />}>
+      <div className="partners">
+        {result.consortium.options.map(option => <a href="#consortium" key={option.member_ids.join()}>
+          <div className="faces" aria-hidden="true">{option.member_ids.map(id => <i key={id}>{id}</i>)}</div>
+          {option.member_ids.join(' + ')}<StatusBadge status={option.status} />
+        </a>)}
+        {!result.consortium.options.length && <p className="muted">Chưa có liên danh phù hợp.</p>}
+        <a className="company-link" href="#companies">Hồ sơ doanh nghiệp <NavIcon name="companies" /></a>
+      </div>
+    </Panel>
+    <Panel title="Gói thầu" className="bids" action={<More page="portfolio" label="Chi tiết các gói" />}>
+      <div className="table-wrap"><table>
+        <thead><tr><th>Gói</th><th>Doanh thu</th><th>Lãi cơ sở</th><th>Nhân sự</th><th>Thiết bị</th><th>Kịch bản</th></tr></thead>
+        <tbody>{catalog.bids.map(bid => <tr key={bid.id}>
+          <th scope="row">Gói {bid.id}</th><td>{formatMoney(bid.revenue_vnd)}</td>
+          <td>{formatMoney(bid.revenue_vnd - bid.cost_vnd)}</td><td>{bid.staff} người</td><td>{bid.equipment} bộ</td>
+          <td>{decision.selected.includes(bid.id) ? <span className="badge badge-good">Đã chọn</span> : '—'}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </Panel>
   </div>
 }

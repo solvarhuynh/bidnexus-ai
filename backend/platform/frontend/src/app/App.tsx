@@ -1,24 +1,24 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { calculate, fetchCatalog } from '../lib/demo'
 import type { Comparison, ScenarioInput } from '../lib/demo'
 import { fetchHealth, fetchReadiness } from '../lib/status'
 import { BidTable, Companies, Consortium, Reports, Simulation } from './DecisionViews'
 import { Documents } from './Documents'
 import { PortfolioComparison, ScenarioForm } from './Portfolio'
-import { Failure, formatNumber, Panel } from './ui'
+import { Failure, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
 
 const pages = [
-  ['overview', 'Tổng quan', '⌂'],
-  ['tenders', 'Hồ sơ thầu', '▤'],
-  ['companies', 'Doanh nghiệp', '▥'],
-  ['consortium', 'Liên danh', '◇'],
-  ['simulation', 'Mô phỏng', '◷'],
-  ['portfolio', 'Danh mục dự thầu', '▦'],
-  ['live-control', 'Điều hành kịch bản', '⊞'],
-  ['execution', 'Báo cáo', '▧'],
+  ['overview', 'Tổng quan'],
+  ['tenders', 'Hồ sơ thầu'],
+  ['companies', 'Doanh nghiệp'],
+  ['consortium', 'Liên danh'],
+  ['simulation', 'Mô phỏng'],
+  ['portfolio', 'Danh mục'],
+  ['live-control', 'Kịch bản'],
+  ['execution', 'Báo cáo'],
 ] as const
 
 function subscribeToHash(onChange: () => void) {
@@ -31,9 +31,10 @@ function getHash() {
 }
 
 function SystemStatus() {
-  const health = useQuery({ queryKey: ['health'], queryFn: ({ signal }) => fetchHealth(signal) })
+  const [open, setOpen] = useState(false)
+  const health = useQuery({ enabled: open, queryKey: ['health'], queryFn: ({ signal }) => fetchHealth(signal) })
   const readiness = useQuery({
-    queryKey: ['readiness'],
+    enabled: open, queryKey: ['readiness'],
     queryFn: ({ signal }) => fetchReadiness(signal),
   })
   const pending = health.isFetching || readiness.isFetching
@@ -45,7 +46,7 @@ function SystemStatus() {
     readiness.data?.database === 'not_configured' ? 'Chưa cấu hình PostgreSQL' :
     'PostgreSQL chưa sẵn sàng'
 
-  return <details className="system-status"><summary>Kết nối hệ thống</summary><Panel title="Trạng thái kết nối" action={
+  return <details className="system-status" onToggle={event => setOpen(event.currentTarget.open)}><summary>Kết nối hệ thống</summary><Panel title="Trạng thái kết nối" action={
     <button className="secondary" type="button" disabled={pending} onClick={() => {
       void health.refetch()
       void readiness.refetch()
@@ -61,6 +62,11 @@ function SystemStatus() {
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, getHash)
   const [id, title] = pages.find(([key]) => key === hash) ?? pages[0]
+  const [collapsed, setCollapsed] = useState(false)
+  const [menu, setMenu] = useState(false)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
   const [draft, setDraft] = useState<ScenarioInput | null>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [history, setHistory] = useState<Comparison[]>([])
@@ -121,7 +127,6 @@ export function App() {
           </p>}
           <PortfolioComparison catalog={data} result={result} />
           <Consortium result={result} compact />
-          <p className="muted">Thời gian tính phía máy chủ {formatNumber(result.elapsed_ms)} ms</p>
         </>}
       </div>
     </div>
@@ -143,36 +148,47 @@ export function App() {
   }
 
   return (
-    <div className="layout">
-      <a className="skip-link" href="#main-content" onClick={(event) => {
+    <div className="layout" data-compact={collapsed} data-menu={menu}
+      onKeyDown={event => { if (event.key === 'Escape') setMenu(false) }}>
+      <a className="skip-link" href="#main-content" onClick={event => {
         event.preventDefault()
         document.getElementById('main-content')?.focus()
       }}>Chuyển đến nội dung</a>
       <aside className="sidebar">
-        <a className="brand" href="#overview"><span aria-hidden="true" className="brand-mark" /><span>BidNexus<span className="brand-ai">AI</span></span></a>
-        <div className="workspace-label">Không gian đấu thầu</div>
+        <div className="brand-row">
+          <a className="brand" href="#overview" aria-label="BidNexus AI" onClick={() => setMenu(false)}>
+            <img src="/favicon.svg" alt="" width="32" height="32" />
+            <span>BidNexus AI</span>
+          </a>
+          <button className="icon-button mobile-menu" aria-label="Menu" aria-expanded={menu}
+            onClick={() => setMenu(!menu)}><NavIcon name={menu ? 'close' : 'menu'} /></button>
+        </div>
         <nav aria-label="Các phân hệ">
           {pages.map(([key, label]) => (
-            <a key={key} href={'#' + key} aria-current={id === key ? 'page' : undefined}>
-              <NavIcon name={key} />{label}
+            <a key={key} href={'#' + key} aria-label={label} title={label}
+              onClick={() => setMenu(false)} aria-current={id === key ? 'page' : undefined}>
+              <NavIcon name={key} /><span>{label}</span>
             </a>
           ))}
         </nav>
-        <div className="sidebar-foot"><span className="workspace-avatar" aria-hidden="true">B</span><div><strong>BidNexus Workspace</strong><span>Phiên trải nghiệm</span></div></div>
+        <button className="icon-button fold" aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+          aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+          <NavIcon name="fold" /><span>Thu gọn</span>
+        </button>
       </aside>
-      <div className="workspace-shell">
-        <header className="topbar">
-          <span className="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{title}</strong></span>
-          <span className="data-badge"><span aria-hidden="true" />Dữ liệu giả lập</span>
-        </header>
-        <main id="main-content" tabIndex={-1}>
-          <div className="page-heading"><h1>{title}</h1></div>
-          <div className="stack">
-            {content}
-            {id === 'overview' && <SystemStatus />}
-          </div>
-        </main>
-      </div>
+      <main id="main-content" tabIndex={-1}>
+        <div className="page-heading">
+          <div><span className="demo-label">Dữ liệu giả lập</span><h1>{title}</h1></div>
+          <a className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
+            <NavIcon name={id === 'live-control' ? 'portfolio' : 'live-control'} />
+            {id === 'live-control' ? 'Danh mục' : 'Thử kịch bản'}
+          </a>
+        </div>
+        <div key={id} className="stack page-view">
+          {content}
+          {id === 'overview' && <SystemStatus />}
+        </div>
+      </main>
     </div>
   )
 }

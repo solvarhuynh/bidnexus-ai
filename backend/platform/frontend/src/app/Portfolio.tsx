@@ -57,8 +57,8 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
   const difference = scenario.profit_vnd === null || baseline.profit_vnd === null ? null :
     scenario.profit_vnd - baseline.profit_vnd
   const diagnostics = scenario.diagnostics ?? []
-  return <Panel title="So sánh danh mục" action={<span className="muted">CP-SAT</span>}>
-    <div className="comparison">
+  return <Panel title="So sánh danh mục">
+    <div className="comparison" key={result.scenario_id}>
       <PortfolioColumn label="Cơ sở" decision={baseline} staff={catalog.defaults.staff_capacity}
         equipment={catalog.defaults.equipment_capacity} testId="portfolio-baseline" />
       <PortfolioColumn label="Kịch bản" decision={scenario} staff={input.staff_capacity}
@@ -79,7 +79,7 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
       </li>)}</ul>}
       {diagnostics.length === 0 && scenario.reasons.length > 0 &&
         <ul>{scenario.reasons.map((reason) => <li key={reason}>{reasonLabels[reason] ?? reason}</li>)}</ul>}
-      <p className="muted">Lợi nhuận theo giả định các gói được chọn đều trúng thầu và thực hiện theo dự toán.</p>
+      <p className="muted">Giả định trúng thầu và thực hiện đúng dự toán.</p>
     </div>
   </Panel>
 }
@@ -114,7 +114,7 @@ export function ScenarioForm({ catalog, draft, change, pending, onSubmit, onRese
     onSubmit(draft)
   }
 
-  return <Panel title="Giả định kịch bản" className="control-panel">
+  return <Panel title="Thông số" className="control-panel">
     <form className="scenario-form" onSubmit={submit}>
       <fieldset disabled={pending}>
         <Slider label="Nhân sự khả dụng" id="staff-capacity" value={draft.staff_capacity}
@@ -143,7 +143,7 @@ export function ScenarioForm({ catalog, draft, change, pending, onSubmit, onRese
         <legend>Chi phí và lựa chọn gói thầu</legend>
         {catalog.bids.map((bid) => <div key={bid.id} className="bid-controls">
           <strong>Gói {bid.id}</strong>
-          <label className="field" htmlFor={'cost-' + bid.id}>Chi phí gói {bid.id} thay đổi (triệu ₫)
+          <label className="field" htmlFor={'cost-' + bid.id}>Δ chi phí (triệu ₫)
             <input id={'cost-' + bid.id} type="number" step="0.000001" min={-bid.cost_vnd / 1_000_000} max="1000"
               defaultValue={(draft.cost_deltas_vnd[bid.id] ?? 0) / 1_000_000}
               onChange={(event) => change({
@@ -153,7 +153,7 @@ export function ScenarioForm({ catalog, draft, change, pending, onSubmit, onRese
                 },
               })} />
           </label>
-          <label className="field" htmlFor={'bid-' + bid.id}>Cách chọn gói {bid.id}
+          <label className="field" htmlFor={'bid-' + bid.id}>Lựa chọn
             <select id={'bid-' + bid.id}
               value={draft.forced_ids.includes(bid.id) ? 'forced' : draft.locked_ids.includes(bid.id) ? 'locked' : 'auto'}
               onChange={(event) => {

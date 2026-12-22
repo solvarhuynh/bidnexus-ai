@@ -1,4 +1,8 @@
 const paths: Record<string, string> = {
+  fold: 'M3 4h18v16H3z M10 4v16 M16 9l-3 3 3 3',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  close: 'M5 5l14 14M5 19 19 5',
+  arrow: 'M5 19 19 5M5 5h14v14',
   overview: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   tenders: 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6',
   companies: 'M3 21h18 M5 21V7h9v14 M14 12h5v9 M8 10h3 M8 14h3 M8 18h3',
