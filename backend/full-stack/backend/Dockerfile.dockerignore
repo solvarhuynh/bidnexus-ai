@@ -1,0 +1,14 @@
+**
+!backend
+!backend/full-stack
+!backend/full-stack/backend
+!backend/full-stack/backend/pyproject.toml
+!backend/full-stack/backend/uv.lock
+!backend/full-stack/backend/src
+!backend/full-stack/backend/src/**
+**/__pycache__
+**/*.pyc
+!data
+!data/synthetic
+!data/synthetic/demo-cases.json
+!data/synthetic/generated-demo.json
