@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "source_type": "synthetic",
+    "synthetic": true,
+    "collected_at": "2026-12-22T00:00:00Z",
+    "document_version": 1,
+    "usage_permission": "First-party synthetic fixture, cleared for repository use",
+    "verification_status": "UNVERIFIED",
+    "seed": 20261222
+  },
+  "portfolio": {
+    "capacity": {
+      "amount": 12,
+      "unit": "person",
+      "window": {
+        "start": "2027-01-04T00:00:00+07:00",
+        "end": "2027-01-11T00:00:00+07:00"
+      }
+    },
+    "bids": [
+      {
+        "id": "A",
+        "revenue_vnd": 600000000,
+        "cost_vnd": 510000000,
+        "staff": 8
+      },
+      {
+        "id": "B",
+        "revenue_vnd": 450000000,
+        "cost_vnd": 315000000,
+        "staff": 6
+      },
+      {
+        "id": "C",
+        "revenue_vnd": 350000000,
+        "cost_vnd": 280000000,
+        "staff": 4
+      }
+    ]
+  },
+  "consortium": {
+    "tender_id": "D",
+    "profit_if_feasible_vnd": 90000000,
+    "requirements": {
+      "minimum_staff": 15,
+      "minimum_similar_contracts": 1
+    },
+    "companies": [
+      {
+        "id": "X",
+        "staff": 8,
+        "similar_contracts": 1
+      },
+      {
+        "id": "Y",
+        "staff": 7,
+        "similar_contracts": 0
+      },
+      {
+        "id": "Z",
+        "staff": 9,
+        "similar_contracts": 0
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "CASE-01",
+      "input": {
+        "source": "portfolio",
+        "cost_deltas_vnd": {
+          "B": 70000000
+        }
+      },
+      "expected": {
+        "baseline": {
+          "selected": [
+            "B",
+            "C"
+          ],
+          "profit_vnd": 205000000,
+          "staff": 10
+        },
+        "stress": {
+          "selected": [
+            "A",
+            "C"
+          ],
+          "profit_vnd": 160000000,
+          "staff": 12
+        },
+        "excluded_combination": {
+          "selected": [
+            "A",
+            "B"
+          ],
+          "staff": 14
+        }
+      }
+    },
+    {
+      "id": "CASE-02",
+      "input": {
+        "source": "consortium",
+        "withdrawn_company": "Y"
+      },
+      "expected": {
+        "eligibility": {
+          "XY": "PASS",
+          "XZ": "PASS",
+          "YZ": "FAIL"
+        },
+        "recheck": [
+          "X",
+          "Z"
+        ],
+        "if_no_valid_replacement": "INFEASIBLE"
+      }
+    },
+    {
+      "id": "CASE-03",
+      "input": {
+        "source": "consortium",
+        "coalition_value_vnd": {
+          "empty": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "XY": 90000000,
+          "XZ": 90000000,
+          "YZ": 0,
+          "XYZ": 90000000
+        },
+        "selected": [
+          "X",
+          "Y"
+        ]
+      },
+      "expected": {
+        "all_candidates_vnd": {
+          "X": 60000000,
+          "Y": 15000000,
+          "Z": 15000000
+        },
+        "selected_only_vnd": {
+          "X": 45000000,
+          "Y": 45000000
+        }
+      }
+    },
+    {
+      "id": "CASE-04",
+      "input": {
+        "source": "portfolio",
+        "forced_tenders": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": {
+        "status": "INFEASIBLE",
+        "constraint": "staff_capacity",
+        "required_staff": 14,
+        "available_staff": 12
+      }
+    }
+  ]
+}
