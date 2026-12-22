@@ -4,7 +4,7 @@ Tài liệu này ghi lựa chọn đang dùng, cách triển khai và những l�
 
 ## 1. Thứ làm giao diện tốt lên
 
-Chốt một hướng thị giác trước: không gian làm việc sáng, chữ dễ đọc, xanh trầm, một điểm nhấn chất lỏng ở khối lợi nhuận. Các bảng và dữ liệu giữ nền đặc. Kính dành cho lớp điều hướng và điều khiển nổi để người xem nhận ra thứ có thể thao tác.
+Chốt một hướng thị giác trước: không gian làm việc trắng–xanh lá, chữ dễ đọc, xanh emerald tươi và một điểm nhấn chất lỏng ở khối lợi nhuận. Các quầng mint tròn loang nhẹ nằm sau nội dung để lớp kính có nền lấy mẫu. Các bảng và dữ liệu giữ nền đặc. Kính dành cho lớp điều hướng và điều khiển nổi để người xem nhận ra thứ có thể thao tác.
 
 | Nguồn | Điều học và áp dụng |
 | --- | --- |
@@ -30,15 +30,20 @@ Các giá trị gốc nằm trong [styles.css](src/app/styles.css); sửa token 
 
 | Thuộc tính | Giá trị / cách dùng |
 | --- | --- |
-| Canvas / chữ / hành động | `#f0f3f3` / `#202b29` / `#194e40` |
+| Canvas / chữ / hành động | `#f7fbf9` / `#202b29` / `#087443`; xanh biểu đồ `#15935b`. |
 | Panel / điều khiển | Radius 24 px / 12 px; CTA và segmented control dùng dạng pill. |
 | `--shadow-card` | Bóng sát cạnh xác định tiếp xúc, bóng rộng nhẹ tách card khỏi nền. |
 | `--shadow-raised` | Độ nổi lớn hơn cho lớp được nâng; tránh để mọi khối cùng nổi mạnh. |
 | `--shadow-glass` | Viền sáng phía trên, viền cạnh mỏng, bóng tiếp xúc và bóng môi trường. |
-| Sidebar nổi | Fill trắng khoảng 65%, backdrop blur 22 px, saturation 1,4; có nền đặc dự phòng. |
+| Sidebar nổi | Fill trắng 28% và lớp bắt sáng 5–40%, backdrop blur 28 px, saturation 1,45; có nền đặc dự phòng. Mục chọn dùng kính mint và chữ xanh đậm. |
+| Nền quầng xanh | Ba radial gradient cố định ở trái, góc trên phải và đáy phải; mobile dùng hai quầng nhỏ hơn. Không có canvas, animation blur hoặc vòng lặp JavaScript. |
 | Nút / thanh thao tác | Gradient nhỏ, highlight bên trong, bóng gần; thanh thao tác dính dùng blur 12 px. |
 
 Một tấm trắng trong suốt cộng blur chưa tạo cảm giác kính. Cần nền phía sau có biến thiên, viền bắt sáng, độ dày và bóng tương ứng với vị trí. Tránh phủ kính lên bảng dữ liệu vì chữ và trạng thái nghiệp vụ cần độ tương phản ổn định.
+
+Nền quầng đặt ở `body::before`, phía sau layout và bỏ qua pointer. Sidebar lấy màu nền qua backdrop filter, thay vì tự tô một gradient xanh đặc. Tắt quầng và dùng nền đặc khi người dùng yêu cầu giảm trong suốt hoặc tăng tương phản. Giữ gradient nút đủ đậm cho chữ trắng: điểm sáng nhất của nút chính đạt khoảng 4,8:1, hover 4,57:1. Nút mũi tên trên khối lợi nhuận dùng chữ/icon xanh đậm trên kính sáng.
+
+Banner README ở `docs/assets/banner.gif` dùng cùng dải xanh lá–trắng. Đổi trực tiếp bảng màu GIF giữ nguyên dữ liệu khung hình, alpha, disposal, thời gian và loop; không cần mã hóa lại animation. Giữ một bản banner trong `docs/assets/`.
 
 Giọt nước dùng nhiều lớp vector: thân trong, mép dày, highlight hẹp, phản chiếu màu lạnh, ánh sáng hội tụ và bóng dưới. Chuyển cả SVG bằng transform để giữ chi tiết; filter blur nhỏ là tĩnh. Chữ trong khối lợi nhuận có lớp nền bảo vệ tương phản riêng.
 
