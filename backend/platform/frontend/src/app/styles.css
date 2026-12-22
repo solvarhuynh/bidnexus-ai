@@ -14,7 +14,7 @@
   --tab: #e6eee7;
 }
 
-body { margin: 0; }
+body { margin: 0; min-width: 320px; }
 a { text-decoration: none; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
@@ -34,7 +34,8 @@ button { cursor: pointer; }
 }
 .skip-link:focus { transform: translateY(0); }
 
-.layout { min-height: 100vh; display: grid; grid-template-columns: 14.75rem minmax(0, 1fr); }
+.layout { min-height: 100dvh; display: grid; grid-template-columns: 14.75rem minmax(0, 1fr); }
+.sidebar, .workspace-shell { min-width: 0; }
 .sidebar { background: #173f36; color: #d4e2da; padding: 2rem 1rem 1rem; display: flex; flex-direction: column; min-height: 100dvh; position: sticky; top: 0; height: 100dvh; }
 .brand { display: flex; align-items: center; gap: .65rem; font-weight: 700; margin: .12rem .7rem 2.8rem; font-size: 1.2rem; color: white; }
 .brand-mark {
@@ -294,16 +295,27 @@ tbody tr + tr { border-top: 1px solid var(--line); }
   .overview-grid { grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 1fr); }
 }
 @media (max-width: 47rem) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { padding: .85rem .72rem; min-height: auto; height: auto; position: static; }
   .workspace-label, .sidebar-foot { display: none; }
   .brand { margin: 0 .3rem .7rem; }
-  nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-  nav a { padding: .28rem .4rem; gap: .45rem; font-size: .82rem; }
+  .sidebar nav { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .3rem; }
+  nav a { padding: .55rem .7rem; min-height: 2.75rem; flex: none; gap: .45rem; font-size: .82rem; }
   .topbar { min-height: 2.8rem; }
   main { padding-top: 1rem; }
   .document-fields, .evidence-grid, .overview-grid { grid-template-columns: 1fr; }
   .summary-stat { padding: 1rem; }
   .comparison-column { padding-inline: .65rem; }
   .metrics > div { flex-wrap: wrap; }
+}
+
+@media (max-width: 36rem) {
+  .comparison { grid-template-columns: 1fr; }
+  .comparison-column + .comparison-column { border-left: 0; border-top: 1px solid var(--line); }
+  .overview-summary { grid-template-columns: 1fr; }
+  .summary-stat { gap: .65rem; }
+  .chart-unit { font-size: .68rem; }
+  .panel-heading { padding-inline: 1rem; }
+  .sidebar { padding-top: max(.85rem, env(safe-area-inset-top)); }
+  main { padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
 }

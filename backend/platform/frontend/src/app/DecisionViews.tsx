@@ -113,7 +113,7 @@ function EstimateDetail({ title, value }: { title: string; value: Estimate | nul
       <h3>{title}</h3>
       {value && <StatusBadge status={value.meets_sla ? 'PASS' : 'FAIL'} />}
     </div>
-      {value ? <>
+    {value ? <>
       <div className="money-metric"><span>Chi phí trung vị</span><strong>{formatMoney(value.median_cost_vnd)}</strong></div>
       <dl className="metrics">
         <div><dt>Khoảng chi phí</dt><dd>{formatMoney(value.min_cost_vnd)} – {formatMoney(value.max_cost_vnd)}</dd></div>
