@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -23,6 +24,15 @@ def verify(origin: str) -> None:
     html, headers = request("/")
     assert b'<div id="root">' in html
     assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    assets = sorted(set(re.findall(
+        r'(?:src|href)="(/assets/[^"\s]+\.(?:js|css))"', html.decode()
+    )))
+    assert any(asset.endswith(".js") for asset in assets), "Missing frontend entry script"
+    assert any(asset.endswith(".css") for asset in assets), "Missing frontend stylesheet"
+    for asset in assets:
+        content, asset_headers = request(asset, headers={"Cache-Control": "no-cache"})
+        expected_type = "javascript" if asset.endswith(".js") else "text/css"
+        assert content and expected_type in asset_headers.get("Content-Type", ""), asset
     defaults = get_json("/api/v1/demo")["defaults"]
     path = "/api/v1/demo/recalculate"
     base = get_json(path, defaults)
@@ -43,9 +53,13 @@ def verify(origin: str) -> None:
         assert error.code == 403
     else:
         raise AssertionError("Untrusted origin was accepted")
-    print(json.dumps({"origin": origin, "status": "passed", "baseline_profit_vnd":
-                      base["scenario"]["profit_vnd"], "pdf_pages": len(analysis["pages"])},
-                     indent=2))
+    print(json.dumps({
+        "origin": origin,
+        "status": "passed",
+        "frontend_assets": assets,
+        "baseline_profit_vnd": base["scenario"]["profit_vnd"],
+        "pdf_pages": len(analysis["pages"]),
+    }, indent=2))
 
 
 if __name__ == "__main__":
