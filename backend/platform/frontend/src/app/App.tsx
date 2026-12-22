@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, useSyncExternalStore } from 'react'
 import { calculate, fetchCatalog } from '../lib/demo'
-import type { Comparison, DemoCatalog, ScenarioInput } from '../lib/demo'
+import type { Comparison, ScenarioInput } from '../lib/demo'
 import { fetchHealth, fetchReadiness } from '../lib/status'
 import { BidTable, Companies, Consortium, Reports, Simulation } from './DecisionViews'
 import { Documents } from './Documents'
 import { PortfolioComparison, ScenarioForm } from './Portfolio'
-import { Failure, formatMoney, formatNumber, Panel } from './ui'
+import { Failure, formatNumber, Panel } from './ui'
 import { NavIcon } from './NavIcon'
+import { Overview } from './Overview'
 
 const pages = [
   ['overview', 'Tổng quan', '⌂'],
@@ -55,21 +56,6 @@ function SystemStatus() {
       <div><dt>Cơ sở dữ liệu <code>/ready</code></dt><dd>{databaseStatus}</dd></div>
     </dl>
   </Panel>
-}
-
-function Overview({ catalog, result }: { catalog: DemoCatalog; result: Comparison | undefined }) {
-  return <section className="overview-sheet">
-    <div>
-      <h2>Bộ dữ liệu đấu thầu giả lập</h2>
-      <p>Thử thay đổi chi phí, nguồn lực và đối tác để xem phương án dự thầu được tính lại.</p>
-      <a className="button" href="#live-control">Mở điều hành kịch bản</a>
-    </div>
-    <dl className="overview-metrics">
-      <div><dt>Gói thầu sinh</dt><dd>{catalog.dataset.generated_tenders}</dd></div>
-      <div><dt>Doanh nghiệp sinh</dt><dd>{catalog.dataset.generated_companies}</dd></div>
-      <div><dt>Lợi nhuận danh mục cơ sở</dt><dd>{formatMoney(result?.baseline.profit_vnd ?? null)}</dd></div>
-    </dl>
-  </section>
 }
 
 export function App() {
