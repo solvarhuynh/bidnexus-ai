@@ -1,4 +1,4 @@
-# Full-stack
+# Platform
 
 **Phụ trách** Vai trò Full-stack. Người khởi tạo đang phụ trách nền tảng và tích hợp cho tới khi nhóm tiếp nhận.
 
@@ -8,4 +8,4 @@ Phạm vi theo mục 11.1 của proposal gồm API, frontend, Live Control Cente
 - [frontend/](frontend/) chứa React, Vite, proxy và các màn hình từ upload PDF đến báo cáo kịch bản synthetic.
 - Dùng `make check` từ root hoặc các lệnh uv và npm trong [README gốc](../../README.md). Với checkout đã có `.venv` từ đường dẫn backend cũ, launcher có thể chứa đường dẫn tuyệt đối cũ. Khi đó chạy `uv venv --clear` rồi `uv sync --locked` từ thư mục backend mới để tạo lại môi trường local.
 
-Phối hợp với [AI/ML](../ai-ml/README.md) để tích hợp nguồn và bằng chứng, với [Optimization](../optimization/README.md) để tích hợp eligibility, kịch bản và solver. [API.md](../../docs/API.md), [SECURITY.md](../../docs/SECURITY.md) và [ROADMAP.md](../../docs/ROADMAP.md) ghi các hợp đồng và điều kiện nghiệm thu.
+Phối hợp với [Intelligence · AI/ML](../intelligence/README.md) để tích hợp nguồn và bằng chứng, với [Decision Engine](../decision-engine/README.md) để tích hợp eligibility, kịch bản và solver. [hợp đồng API](../../docs/ARCHITECTURE.md#hợp-đồng-api), [bảo mật](../../docs/DEVELOPMENT.md#bảo-mật-và-phạm-vi-triển-khai) và [lộ trình](../../docs/PROGRESS.md#lộ-trình) ghi các hợp đồng và điều kiện nghiệm thu.

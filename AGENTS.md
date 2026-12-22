@@ -3,13 +3,13 @@
 ## Bối cảnh và tài liệu
 
 - BidNexus AI hỗ trợ doanh nghiệp quyết định nên dự gói nào, liên danh với ai và có đủ nguồn lực để thực hiện có lãi hay không. MVP phục vụ nhà thầu SME trong ngành vệ sinh công nghiệp và vận hành cơ sở, thuộc Đề 06 Bidding, Track 1 của VNPT AI Hackathon 2026.
-- Đọc [README.md](README.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [ROADMAP.md](docs/ROADMAP.md) và [PROGRESS.md](docs/PROGRESS.md). Sau đó đọc README của module phụ trách và tài liệu nghiệp vụ được dẫn. Xác định milestone hiện tại, kiểm code trước khi tạo tệp và chỉ bắt đầu mốc mới khi người dùng yêu cầu.
+- Đọc [README.md](README.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [lộ trình](docs/PROGRESS.md#lộ-trình) và [PROGRESS.md](docs/PROGRESS.md). Sau đó đọc README của module phụ trách và tài liệu nghiệp vụ được dẫn. Xác định milestone hiện tại, kiểm code trước khi tạo tệp và chỉ bắt đầu mốc mới khi người dùng yêu cầu.
 - Proposal tiếng Việt `BidNexus-AI-Proposal-VN.docx` nằm cạnh thư mục clone trong workspace ban đầu. Nếu có quyền truy cập, xem mục 2, 4–7 và 9 để hiểu luồng, ràng buộc, phạm vi MVP và cách nghiệm thu. Giữ đường dẫn trong repo dùng được với bản clone mới. Hỏi khi cần nội dung proposal chưa có trong workspace và thông tin đó ảnh hưởng đến quyết định.
-- Dùng mã, cấu hình, test và bằng chứng chạy để xác định trạng thái. Các phương án trong proposal cần đối chiếu với triển khai. Giữ quy chuẩn kiến trúc và data contract khi thay đổi trong phạm vi. Ghi quyết định kiến trúc quan trọng bằng [ADR](docs/decisions/).
+- Dùng mã, cấu hình, test và bằng chứng chạy để xác định trạng thái. Các phương án trong proposal cần đối chiếu với triển khai. Giữ quy chuẩn kiến trúc và data contract khi thay đổi trong phạm vi. Ghi quyết định kiến trúc quan trọng bằng [ADR](docs/ARCHITECTURE.md#quyết-định-kiến-trúc--adr-0001).
 
 ## Quyền sở hữu
 
-- [AI/ML](backend/ai-ml/README.md) thuộc người khởi tạo. [Optimization](backend/optimization/README.md) và [Full-stack](backend/full-stack/README.md) thuộc hai vai trò kỹ thuật tương ứng khi nhóm tiếp nhận. Trong giai đoạn nền tảng, người khởi tạo tích hợp cả ba. Thành viên Kinh tế/BA phối hợp ngoài repo.
+- [Intelligence · AI/ML](backend/intelligence/README.md) thuộc người khởi tạo. [Decision Engine](backend/decision-engine/README.md) và [Platform](backend/platform/README.md) thuộc hai vai trò kỹ thuật tương ứng khi nhóm tiếp nhận. Trong giai đoạn nền tảng, người khởi tạo tích hợp cả ba. Thành viên Kinh tế/BA phối hợp ngoài repo.
 - Đặt code, test, cấu hình và tài liệu riêng cạnh module sở hữu. Đặt lịch sử riêng trong `CHANGELOG.md` của module khi có, giữ mốc và tác giả. Tài liệu kiến trúc, fixture dùng chung, Compose, `.env.example`, Makefile và CI phục vụ cả repo. Khi đổi đường dẫn, cập nhật mọi điểm tiêu thụ trong cùng thay đổi.
 
 ## Luồng nghiệp vụ dự kiến
