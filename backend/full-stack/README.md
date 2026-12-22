@@ -1,0 +1,11 @@
+# Full-stack
+
+**Phụ trách** Vai trò Full-stack. Người khởi tạo đang phụ trách nền tảng và tích hợp cho tới khi nhóm tiếp nhận.
+
+Phạm vi theo mục 11.1 của proposal gồm API, frontend, Live Control Center, phân quyền, nhật ký, export, Docker/deploy và tích hợp luồng bảy bước. Module nhận contract, bằng chứng và kết quả đã tính từ AI/ML và Optimization để điều phối API, trạng thái giao diện, phiên bản kịch bản và phê duyệt theo milestone.
+
+- [backend/](backend/) chứa FastAPI, probe, adapter PostgreSQL, Pydantic contracts, API demo PDF và kịch bản, unit test và test HTTP. Các trường trong contract dùng chung cần được hai module tiêu thụ thống nhất.
+- [frontend/](frontend/) chứa React, Vite, proxy và các màn hình từ upload PDF đến báo cáo kịch bản synthetic.
+- Dùng `make check` từ root hoặc các lệnh uv và npm trong [README gốc](../../README.md). Với checkout đã có `.venv` từ đường dẫn backend cũ, launcher có thể chứa đường dẫn tuyệt đối cũ. Khi đó chạy `uv venv --clear` rồi `uv sync --locked` từ thư mục backend mới để tạo lại môi trường local.
+
+Phối hợp với [AI/ML](../ai-ml/README.md) để tích hợp nguồn và bằng chứng, với [Optimization](../optimization/README.md) để tích hợp eligibility, kịch bản và solver. [API.md](../../docs/API.md), [SECURITY.md](../../docs/SECURITY.md) và [ROADMAP.md](../../docs/ROADMAP.md) ghi các hợp đồng và điều kiện nghiệm thu.

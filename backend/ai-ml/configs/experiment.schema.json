@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BidNexus experiment run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "commit", "task", "seed", "started_at", "dataset_manifest",
+    "split", "environment", "configuration", "result_path"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "task": {
+      "enum": ["ocr", "classification", "retrieval", "extraction", "optimization", "simulation"]
+    },
+    "seed": { "type": "integer" },
+    "started_at": { "type": "string", "format": "date-time" },
+    "dataset_manifest": { "type": "string", "minLength": 1 },
+    "split": { "type": "string", "minLength": 1 },
+    "environment": { "type": "string", "minLength": 1 },
+    "configuration": { "type": "string", "minLength": 1 },
+    "model_version": { "type": "string", "minLength": 1 },
+    "result_path": { "type": "string", "minLength": 1 },
+    "metrics": { "type": "object", "additionalProperties": { "type": "number" } }
+  }
+}
