@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "BidNexus AI",
+    "slug": "bidnexus-ai",
+    "version": "1.0.0",
+    "userInterfaceStyle": "light",
+    "icon": "./icon.png"
+  }
+}
