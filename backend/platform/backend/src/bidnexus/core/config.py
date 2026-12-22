@@ -1,4 +1,6 @@
-from pydantic import Field, SecretStr
+from urllib.parse import urlsplit
+
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -11,6 +13,27 @@ class Settings(BaseSettings):
     postgres_db: str = Field(default="bidnexus", min_length=1)
     postgres_user: str = Field(default="bidnexus", min_length=1)
     postgres_password: SecretStr | None = None
+    demo_public_origin: str | None = None
+
+    @field_validator("demo_public_origin")
+    @classmethod
+    def validate_public_origin(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("demo_public_origin must be an HTTPS origin without a path")
+        # Accessing port also rejects malformed authorities.
+        _ = parsed.port
+        return value
 
     def database_url(self) -> URL | None:
         password = self.postgres_password

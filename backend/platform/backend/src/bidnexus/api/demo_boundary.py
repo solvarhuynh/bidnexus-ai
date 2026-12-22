@@ -10,8 +10,9 @@ SCENARIO_MAX_BYTES = 16 * 1024
 
 
 class DemoBoundary:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, public_origin: str | None = None) -> None:
         self.app = app
+        self.public_origin = public_origin
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not scope["path"].startswith(DEMO_PREFIX):
@@ -32,7 +33,8 @@ class DemoBoundary:
         site = headers.get("sec-fetch-site")
         origin = headers.get("origin")
         host = headers.get("host", "")
-        if site in ("same-site", "cross-site") or (origin and origin != f"http://{host}"):
+        expected_origin = self.public_origin or f"http://{host}"
+        if site in ("same-site", "cross-site") or (origin and origin != expected_origin):
             await JSONResponse({"detail": "ORIGIN_FORBIDDEN"}, 403)(scope, receive, send_private)
             return
         if site or origin:
@@ -40,7 +42,11 @@ class DemoBoundary:
                 local_host = urlsplit(f"//{host}").hostname in {"localhost", "127.0.0.1", "::1"}
             except ValueError:
                 local_host = False
-            if not local_host:
+            public_host = (
+                self.public_origin is not None
+                and host == urlsplit(self.public_origin).netloc
+            )
+            if not (public_host or (self.public_origin is None and local_host)):
                 await JSONResponse({"detail": "LOCAL_ORIGIN_REQUIRED"}, 403)(
                     scope,
                     receive,

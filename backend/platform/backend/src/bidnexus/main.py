@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 engine.dispose()
 
     application = FastAPI(title="BidNexus AI", version="0.1.0", lifespan=lifespan)
-    application.add_middleware(DemoBoundary)
+    application.add_middleware(DemoBoundary, public_origin=settings.demo_public_origin)
 
     @application.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
