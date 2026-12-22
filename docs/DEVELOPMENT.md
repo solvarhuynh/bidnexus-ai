@@ -7,12 +7,14 @@ Tài liệu này là nơi tra cứu cách chạy, triển khai, dữ liệu, đ�
 Cần Docker Compose v2, hoặc Python 3.11 + uv và Node.js 22.13+ dòng 22 LTS / 24 LTS.
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 # Điền POSTGRES_PASSWORD riêng trước khi chạy.
 docker compose up --build --wait
 ```
 
 Mở `http://127.0.0.1:8080`; backend `/docs` ở cổng 8000. `/health` kiểm tiến trình, `/ready` kiểm PostgreSQL bằng `SELECT 1`. PostgreSQL chưa lưu nghiệp vụ. Dừng bằng `docker compose down`; giữ mật khẩu phù hợp volume đã có.
+
+Repo dùng một `.env` ở thư mục gốc cho cấu hình local và `.env.example` làm mẫu cho Git. `GEMINI_API_KEY` là khóa dùng chung; `GEMINI_OCR_API_KEY` và `GEMINI_LIVE_CONTROL_API_KEY` dành cho hai luồng cần khóa riêng. Cả ba biến có thể để trống. Compose chỉ truyền chúng vào backend. Các luồng demo hiện tại chưa gọi Gemini.
 
 Chạy phát triển với hai terminal:
 
@@ -20,7 +22,7 @@ Chạy phát triển với hai terminal:
 Set-Location backend/platform/backend
 uv python install 3.11
 uv sync --locked
-uv run --locked python -m uvicorn bidnexus.main:app --reload
+uv run --locked --env-file ../../../.env python -m uvicorn bidnexus.main:app --reload
 ```
 
 ```powershell
@@ -29,7 +31,20 @@ npm ci
 npm run dev
 ```
 
-Vite mặc định gọi backend `127.0.0.1:8000`; cấu hình `BIDNEXUS_BACKEND_URL` nếu đổi địa chỉ. Khi có PostgreSQL ngoài Compose, từ thư mục backend dùng `uv run --locked --env-file ../../../.env python -m uvicorn bidnexus.main:app --reload`. Sau khi đổi thư mục, nếu launcher `.venv` giữ đường dẫn cũ, tạo lại môi trường bằng `uv venv --clear` rồi `uv sync --locked`.
+Vite mặc định gọi backend `127.0.0.1:8000`; cấu hình `BIDNEXUS_BACKEND_URL` nếu đổi địa chỉ. Khi dùng PostgreSQL ngoài Compose, điền địa chỉ và thông tin kết nối tương ứng vào `.env`. Sau khi đổi thư mục, nếu launcher `.venv` giữ đường dẫn cũ, tạo lại môi trường bằng `uv venv --clear` rồi `uv sync --locked`.
+
+## Expo Go
+
+Từ `backend/platform/mobile`, chạy `npm ci` rồi `npm start` để mở Metro. Dùng Expo Go tương thích SDK 58 trên điện thoại cùng Wi-Fi và quét QR của Metro. Giữ terminal chạy trong lúc dùng app. Sau khi thay đổi mạng, quét lại QR mới. Nếu máy đang chạy một phiên Metro cho app này, có thể dùng luôn địa chỉ `exp://` của phiên đó.
+
+Ứng dụng native gọi API HTTPS của Modal trong `api.ts`. Tổng quan dùng danh mục vừa tính. Kịch bản cho phép thay nhân sự, tăng chi phí B theo bước 10 triệu đồng và ép chọn gói. Liên danh tính lại khi Y hoặc Z rút. Hồ sơ đọc PDF mẫu hoặc gửi PDF thử nghiệm tối đa 5 MiB lên server. Các lựa chọn chỉ giữ trong phiên. Expo Go chạy qua Metro trên máy phát triển.
+
+```powershell
+npm run typecheck
+npx expo-doctor
+npx expo export --platform android
+npx expo export --platform ios
+```
 
 ## Kiểm tra
 
@@ -127,4 +142,4 @@ Giữ quy tắc theo HSMT, tư cách và pháp luật được chuyên gia xác 
 
 ## Thiết kế và nguồn tham khảo
 
-Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video người dùng cung cấp. Áp dụng [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) từ [ibelick/skills](https://github.com/ibelick/skills) (MIT) cùng skill `frontend-design`: thành phần native có nhãn, số liệu tabular, focus rõ và không thêm chuyển động trang trí. Refero được dùng làm tham chiếu thị giác; không sao chép mã giao diện độc quyền. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.
+Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video người dùng cung cấp. Áp dụng [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) từ [ibelick/skills](https://github.com/ibelick/skills) (MIT) cùng skill `frontend-design`: thành phần native có nhãn, số liệu tabular, focus rõ và hỗ trợ giảm chuyển động theo hệ điều hành. Refero được dùng làm tham chiếu thị giác; không sao chép mã giao diện độc quyền. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.

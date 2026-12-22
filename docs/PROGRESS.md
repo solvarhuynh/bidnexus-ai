@@ -116,3 +116,9 @@ Web đã triển khai: **https://trungnghia1862--bidnexus-ai-web.us-east.modal.r
 `/ready` của Modal trả 503 với PostgreSQL chưa cấu hình; `/health` và demo synthetic hoạt động. Trình duyệt có thể ghi network error cho probe readiness này. Bản demo chưa có xác thực, tenant hoặc lưu nghiệp vụ bền vững; không dùng cho hồ sơ nhạy cảm. Các kết quả 42 test và benchmark local phía trên thuộc nền tảng trước đợt làm mới, không phải phép đo hiệu năng cloud.
 
 Mốc tiếp theo giữ nguyên: chờ người dùng cung cấp dataset có quyền sử dụng, nhãn/split và thông tin API trước khi phát triển OCR/model/RAG hoặc fine-tuning. Không khởi chạy training trong đợt triển khai web.
+
+## Giao diện và Expo Go
+
+Web dùng Geist, biểu đồ chuyển chỉ số, menu thu gọn và chế độ giảm chuyển động. Trên Modal, đã thử 8 màn hình ở 390, 820 và 1280 px, kiểm tra gói B tăng chi phí, ép A+B và Y rút. Smoke test bao gồm PDF mẫu. Backend local có 56 test sau khi thêm cấu hình Gemini tùy chọn.
+
+App Expo SDK 58 có bốn tab dùng API demo. Đã kiểm tra TypeScript, Expo Doctor, bundle Android/iOS và thao tác qua bản xem trước React Native Web kết nối API Modal. Kiểm chứng trên điện thoại thật còn chờ.

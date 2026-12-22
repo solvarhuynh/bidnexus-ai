@@ -54,7 +54,8 @@ backend/
 ├── decision-engine/    # Eligibility, consortium, Fair Share, optimization
 └── platform/           # FastAPI runtime, React, API và tích hợp
     ├── backend/
-    └── frontend/
+    ├── frontend/
+    └── mobile/          # Expo Go · Android và iOS
 data/                   # Fixture và generator synthetic
 deploy/                # Modal web deployment
 docs/                  # 3 tài liệu chính và tài nguyên hình ảnh
@@ -67,7 +68,7 @@ Ba module là ranh giới sở hữu trong cùng repo. Thuật toán hiện ch�
 Với Docker Compose v2:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 # Điền POSTGRES_PASSWORD riêng trong .env.
 docker compose up --build --wait
 ```
@@ -75,6 +76,18 @@ docker compose up --build --wait
 Mở **http://127.0.0.1:8080**. API docs ở **http://127.0.0.1:8000/docs**. Dùng PDF mẫu và mở **Điều hành kịch bản** để thử các ca phía trên. Chỉ dùng tài liệu thử nghiệm phi nhạy cảm trong bản demo.
 
 Phát triển trực tiếp với Python 3.11 + uv và Node.js 22 LTS / 24 LTS; lệnh kiểm tra và cấu hình tại [DEVELOPMENT.md](docs/DEVELOPMENT.md#chạy-local).
+
+## App Expo Go
+
+Cài Expo Go tương thích SDK 58 trên điện thoại. Kết nối cùng Wi-Fi với máy phát triển rồi chạy từ gốc repo.
+
+```powershell
+Set-Location backend/platform/mobile
+npm ci
+npm start
+```
+
+Quét QR trong Expo Go trên Android hoặc bằng Camera trên iOS. App gọi API demo trên Modal để tính lại danh mục, kiểm tra liên danh và đọc PDF. [Hướng dẫn Expo Go](docs/DEVELOPMENT.md#expo-go).
 
 ## Triển khai Modal
 
