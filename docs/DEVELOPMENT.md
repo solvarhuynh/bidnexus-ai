@@ -55,10 +55,20 @@ Từ root repo, đăng nhập đúng tài khoản Modal rồi triển khai ứng
 python -m pip install modal
 modal setup
 modal profile current
+$env:MODAL_SERVER_URL = 'https://api.modal.com'
 modal deploy deploy/modal_app.py
+python deploy/smoke.py https://trungnghia1862--bidnexus-ai-web.us-east.modal.run
 ```
 
-CLI in URL `https://…modal.run`. Mở URL, thử `/health`, PDF mẫu và kịch bản tăng chi phí B. Sau mỗi thay đổi, chạy kiểm tra local rồi chạy lại lệnh deploy; deploy không tự push Git. Để thử tạm thời dùng `modal serve deploy/modal_app.py` và dừng terminal sau khi thử.
+Web hiện tại: **https://trungnghia1862--bidnexus-ai-web.us-east.modal.run**, workspace `trungnghia1862`, app `bidnexus-ai`. Đã triển khai bằng Modal CLI 1.7.0. Biến `MODAL_SERVER_URL` chọn endpoint API đơn vì endpoint mặc định của CLI này bị timeout trên máy hiện tại.
+
+Sau mỗi thay đổi, chạy kiểm tra local, deploy lại và chạy smoke bằng URL CLI trả về. Deploy web và push Git là hai thao tác riêng. Image dựng frontend bằng Node 22, cài backend từ nguồn và dùng dependency Python khóa từ uv. Khi đổi dependency backend, tái tạo danh sách deploy từ thư mục `backend/platform/backend`:
+
+```powershell
+uv export --locked --no-dev --no-emit-project --no-hashes --format requirements-txt --output-file ../../../deploy/requirements.txt
+```
+
+Web dùng CPU 1 core, RAM 1 GiB, tối đa 2 container và tự thu về 0 khi không hoạt động; không có GPU hay Volume. Cold start có thể cần chờ. Khi đổi tài khoản hoặc URL, đặt `$env:BIDNEXUS_PUBLIC_ORIGIN` bằng HTTPS origin chính xác trước khi deploy, rồi chạy smoke trên URL mới. Origin gồm hậu tố vùng như `.us-east.modal.run`; không dùng URL đoán. Muốn thử `modal serve`, lấy URL preview rồi đặt origin preview tương ứng và khởi động lại; bản deploy hiện tại mặc định chỉ nhận browser POST từ URL production.
 
 Bản web là demo synthetic, không có tài khoản người dùng hoặc lưu trạng thái nghiệp vụ bền vững. Chỉ sử dụng PDF thử nghiệm phi nhạy cảm theo khả năng upload được cấu hình. Không đặt Modal token vào repo hoặc frontend. Readiness PostgreSQL có thể chưa cấu hình trong chế độ demo; `/health` và API synthetic vẫn là phép kiểm chức năng.
 
@@ -98,11 +108,13 @@ M0 chưa có dataset gắn nhãn hay kết quả benchmark. Định nghĩa run m
 ## Bảo mật và phạm vi triển khai
 
 
-Prototype phục vụ phát triển local. Compose bind cổng backend/frontend vào loopback, giữ PostgreSQL trong mạng nội bộ và đọc secret từ môi trường. Readiness chỉ phản hồi trạng thái tổng quát, kiểm DB bằng câu lệnh `SELECT 1` cố định. Yêu cầu POST từ trình duyệt bị giới hạn origin, còn mọi response demo đặt `Cache-Control: no-store`. UI hiển thị văn bản PDF qua React và bản Nginx có Content Security Policy.
+Prototype có chế độ local bằng Compose và public demo synthetic bằng Modal. Compose bind cổng backend/frontend vào loopback, giữ PostgreSQL trong mạng nội bộ và đọc secret từ môi trường. Readiness chỉ phản hồi trạng thái tổng quát, kiểm DB bằng câu lệnh `SELECT 1` cố định. Modal chưa cấu hình PostgreSQL nên `/ready` trả 503 với trạng thái `not_configured`; đây không phải phép kiểm sức khỏe của luồng demo. Yêu cầu POST từ trình duyệt bị giới hạn origin chính xác, còn mọi response demo đặt `Cache-Control: no-store`. UI hiển thị văn bản PDF qua React; Nginx và ASGI static host đều có Content Security Policy.
 
 PDF được đọc trong bộ nhớ theo request. Parser chạy ở tiến trình con, có giới hạn kích thước, số trang, lượng văn bản, thời gian, số lượt đồng thời và bộ nhớ trên Linux. Ứng dụng bỏ qua tên tệp khi xử lý. Tài liệu chỉ đi qua bộ đọc và tra cứu từ khóa, các gợi ý giữ trạng thái `UNVERIFIED`. Tính lại kịch bản dùng fixture và không đẩy dữ liệu đi dịch vụ ngoài. Rule engine loại ứng viên thiếu consent phù hợp và backend giữ ràng buộc dù có force-select.
 
-Phạm vi review local gồm biên upload, request kịch bản, nguồn dữ liệu, ràng buộc consent và lockfiles. Tiến trình parser vẫn chạy cùng user hệ thống. Trước môi trường chia sẻ cần hoàn thiện các kiểm soát dưới đây.
+Phạm vi review gồm biên upload, request kịch bản, nguồn dữ liệu, ràng buộc consent, lockfiles và smoke public demo. Tiến trình parser vẫn chạy cùng user hệ thống. Trước khi tiếp nhận dữ liệu nghiệp vụ thật cần hoàn thiện các kiểm soát dưới đây.
+
+Giao diện tham khảo [Refero Styles](https://styles.refero.design/) và video người dùng cung cấp. Áp dụng [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) từ registry `ibelick/ui-skills` (MIT) cùng skill `frontend-design`: thành phần native có nhãn, số liệu tabular, focus rõ và không thêm chuyển động trang trí. Refero được dùng làm tham chiếu thị giác; không sao chép mã giao diện độc quyền. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.
 
 | Ranh giới | Kiểm soát dự kiến và ca kiểm |
 | --- | --- |

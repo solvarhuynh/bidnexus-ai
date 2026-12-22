@@ -13,6 +13,8 @@ BidNexus AI hỗ trợ nhà thầu SME quyết định **dự gói nào, liên d
 
 Prototype kết nối PDF có dẫn chứng với không gian thử kịch bản kinh tế. Luồng tính quyết định hiện dùng fixture synthetic đã xác minh; điều khoản trích từ PDF mới cần người dùng xác minh trước khi tích hợp vào rule engine.
 
+**[Mở bản demo trên Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run)**
+
 <p align="center">
   <img src="docs/assets/pipeline.svg" alt="Pipeline bằng chứng PDF và quyết định kinh tế của BidNexus AI" width="100%" />
 </p>
@@ -81,6 +83,7 @@ Từ root repo, sau khi đăng nhập tài khoản Modal:
 ```powershell
 python -m pip install modal
 modal setup
+$env:MODAL_SERVER_URL = 'https://api.modal.com'
 modal deploy deploy/modal_app.py
 ```
 
