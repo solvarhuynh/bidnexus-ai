@@ -33,7 +33,7 @@ export function Documents() {
 
   return <div className="stack">
     <Panel title="Phân tích hồ sơ PDF">
-      <form className="document-form" onSubmit={(event) => {
+      <form className="document-form" aria-busy={analysis.isPending} onSubmit={(event) => {
         event.preventDefault()
         if (file) analysis.mutate({ file, query: query.trim() })
       }}>

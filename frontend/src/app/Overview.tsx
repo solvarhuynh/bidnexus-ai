@@ -21,7 +21,7 @@ function Capacity({ result }: { result: Comparison }) {
       <svg viewBox="0 0 240 130" aria-hidden="true">
         {Array.from({ length: 51 }, (_, i) =>
           <m.path key={i} d="M12 120h25" transform={'rotate(' + i * 3.6 + ' 120 120)'}
-            initial={false} animate={{ stroke: ratio !== null && i < Math.round(ratio * 51) ? '#15935b' : '#e6ece8' }}
+            initial={false} animate={{ stroke: ratio !== null && i < Math.round(ratio * 51) ? '#39735a' : '#e6ece8' }}
             transition={{ duration: .22, delay: i * .004 }} strokeWidth="3.7" strokeLinecap="round" />)}
       </svg>
       <div><strong>{ratio === null ? '—' : <><AnimatedNumber value={Math.round(ratio * 100)} />%</>}</strong>

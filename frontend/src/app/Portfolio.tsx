@@ -31,7 +31,7 @@ function PortfolioColumn({ label, decision, staff, equipment, testId }: {
   equipment: number
   testId: string
 }) {
-  return <div className="comparison-column" data-testid={testId}>
+  return <div className="result-card" data-testid={testId}>
     <div className="comparison-label"><h3>{label}</h3><StatusBadge status={decision.status} /></div>
     <div className="money-metric">
       <span>Lợi nhuận có điều kiện</span>
@@ -60,7 +60,8 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
   const difference = scenario.profit_vnd === null || baseline.profit_vnd === null ? null :
     scenario.profit_vnd - baseline.profit_vnd
   const diagnostics = scenario.diagnostics ?? []
-  return <Panel title="So sánh danh mục">
+  return <section className="comparison-section stack">
+    <h2>So sánh danh mục</h2>
     <div className="comparison">
       <PortfolioColumn label="Cơ sở" decision={baseline} staff={catalog.defaults.staff_capacity}
         equipment={catalog.defaults.equipment_capacity} testId="portfolio-baseline" />
@@ -84,7 +85,7 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
         <ul>{scenario.reasons.map((reason) => <li key={reason}>{reasonLabels[reason] ?? reason}</li>)}</ul>}
       <p className="muted">Giả định trúng thầu và thực hiện đúng dự toán.</p>
     </div>
-  </Panel>
+  </section>
 }
 
 function Slider({ label, id, value, min = 0, max, step = 1, display, change }: {
@@ -119,7 +120,7 @@ export function ScenarioForm({ catalog, draft, change, pending, onSubmit, onRese
   }
 
   return <Panel title="Thông số" className="control-panel">
-    <form className="scenario-form" onSubmit={submit}>
+    <form className="scenario-form" aria-busy={pending} onSubmit={submit}>
       <fieldset disabled={pending}>
         <Slider label="Nhân sự khả dụng" id="staff-capacity" value={draft.staff_capacity}
           max={Math.max(30, catalog.defaults.staff_capacity * 2)} display={draft.staff_capacity + ' người'}

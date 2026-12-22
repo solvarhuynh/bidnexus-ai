@@ -67,48 +67,70 @@ export function Consortium({ result, compact = false, sources = [] }: {
   sources?: DemoCatalog['requirement_sources']
 }) {
   const { consortium, consortium_baseline, consortium_pairs, fair_share } = result
-  return <Panel title="Liên danh khả thi" action={<StatusBadge status={consortium.status} />}>
+  const shareTitle = ['Đóng góp Shapley', fair_share.selected_members.join(' + ')].filter(Boolean).join(' · ')
+  const baseline = consortium_baseline && <p className="muted">Cơ sở {consortium_baseline.options
+    .map((option) => option.member_ids.join(' + ')).join(', ') || 'chưa có tổ hợp khả thi'}</p>
+  const memberNames = consortium.options.map((option) => option.member_ids.join(' + '))
+  const empty = <p className="notice">Không tìm thấy tổ hợp đủ điều kiện và còn quyền tham gia.</p>
+  const shares = Object.keys(fair_share.selected_vnd).length > 0
+    ? <dl className="metrics">{Object.entries(fair_share.selected_vnd).map(([company, share]) =>
+      <div key={company}><dt>Doanh nghiệp {company}</dt><dd>{formatMoney(share)}</dd></div>)}</dl>
+    : <p className="muted">Cần tổ hợp khả thi để tính lại đóng góp.</p>
+
+  if (compact) return <Panel title="Liên danh khả thi" action={<StatusBadge status={consortium.status} />}>
     <div className="panel-body stack" data-testid="consortium-result">
-      {consortium_baseline && <p className="muted">Cơ sở {consortium_baseline.options
-        .map((option) => option.member_ids.join(' + ')).join(', ') || 'chưa có tổ hợp khả thi'}</p>}
-      {consortium.options.length === 0 && <p className="notice">Không tìm thấy tổ hợp đủ điều kiện và còn quyền tham gia.</p>}
-      {consortium.options.length > 0 && <ul className="consortium-options">
-        {consortium.options.map((option) => <li key={option.member_ids.join('+')}>
-          <strong>{option.member_ids.join(' + ')}</strong>
-          {!compact && <Conditions evaluation={option} sources={sources} />}
-        </li>)}
-      </ul>}
-      {!compact && <details>
-        <summary>Doanh nghiệp {consortium.anchor.member_ids.join(' + ')} dự thầu độc lập</summary>
-        <Conditions evaluation={consortium.anchor} sources={sources} />
-        <p className="muted">Bộ quy tắc {consortium.anchor.rule_version}</p>
-      </details>}
-      {!compact && consortium_pairs.length > 0 && <div className="stack">
-        <h3>Đối chiếu từng cặp</h3>
-        <ul className="pair-results">{consortium_pairs.map((pair) => <li key={pair.member_ids.join('+')}>
-          <details><summary>
-            <span>{pair.member_ids.join(' + ')}</span><StatusBadge status={pair.status} />
-          </summary>
-          <Conditions evaluation={pair} sources={sources} />
-          </details>
-        </li>)}</ul>
-      </div>}
+      {baseline}
+      {memberNames.length > 0 ? <p>{memberNames.join(' · ')}</p> : empty}
       <div className="fair-share">
-        <h3>Đóng góp Shapley{fair_share.selected_members.length > 0 ? ' · ' + fair_share.selected_members.join(' + ') : ''}</h3>
-        {Object.keys(fair_share.selected_vnd).length === 0 ? <p className="muted">Cần tổ hợp khả thi để tính lại đóng góp.</p> :
-          <dl className="metrics">{Object.entries(fair_share.selected_vnd).map(([company, share]) =>
-            <div key={company}><dt>Doanh nghiệp {company}</dt><dd>{formatMoney(share)}</dd></div>)}</dl>}
-        {!compact && <details><summary>Đóng góp trong tập ứng viên</summary>
-          <dl className="metrics">{Object.entries(fair_share.candidates_vnd).map(([company, share]) =>
-            <div key={company}><dt>Doanh nghiệp {company}</dt><dd>{formatMoney(share)}</dd></div>)}</dl>
-        </details>}
+        <h3>{shareTitle}</h3>
+        {shares}
       </div>
     </div>
   </Panel>
+
+  return <div className="stack" data-testid="consortium-result">
+    <section className="stack">
+      <div className="section-heading">
+        <h2>Liên danh khả thi</h2><StatusBadge status={consortium.status} />
+      </div>
+      {baseline}
+      {memberNames.length > 0 ? <ul className="consortium-options">
+        {consortium.options.map((option) => <li className="result-card" key={option.member_ids.join('+')}>
+          <h3>{option.member_ids.join(' + ')}</h3>
+          <Conditions evaluation={option} sources={sources} />
+        </li>)}
+      </ul> : empty}
+    </section>
+    <Panel title={consortium_pairs.length > 0 ? 'Đối chiếu từng cặp' : 'Đối chiếu điều kiện'}>
+      <ul className="panel-body pair-results">
+        <li><details>
+          <summary>Doanh nghiệp {consortium.anchor.member_ids.join(' + ')} dự thầu độc lập</summary>
+          <Conditions evaluation={consortium.anchor} sources={sources} />
+          <p className="muted">Bộ quy tắc {consortium.anchor.rule_version}</p>
+        </details></li>
+        {consortium_pairs.map((pair) => <li key={pair.member_ids.join('+')}>
+          <details><summary>
+            <span>{pair.member_ids.join(' + ')}</span><StatusBadge status={pair.status} />
+          </summary>
+            <Conditions evaluation={pair} sources={sources} />
+          </details>
+        </li>)}
+      </ul>
+    </Panel>
+    <Panel title={shareTitle}>
+      <div className="panel-body stack">
+        {shares}
+        <details><summary>Đóng góp trong tập ứng viên</summary>
+          <dl className="metrics">{Object.entries(fair_share.candidates_vnd).map(([company, share]) =>
+            <div key={company}><dt>Doanh nghiệp {company}</dt><dd>{formatMoney(share)}</dd></div>)}</dl>
+        </details>
+      </div>
+    </Panel>
+  </div>
 }
 
 function EstimateDetail({ title, value }: { title: string; value: Estimate | null }) {
-  return <div className="comparison-column">
+  return <div className="result-card">
     <div className="comparison-label">
       <h3>{title}</h3>
       {value && <StatusBadge status={value.meets_sla ? 'PASS' : 'FAIL'} />}
@@ -133,13 +155,14 @@ function EstimateDetail({ title, value }: { title: string; value: Estimate | nul
 }
 
 export function Simulation({ result }: { result: Comparison }) {
-  return <Panel title="Mô phỏng trước và sau">
+  return <section className="comparison-section stack">
+    <h2>Mô phỏng trước và sau</h2>
     <div className="comparison">
       <EstimateDetail title="Cơ sở" value={result.simulation.baseline} />
       <EstimateDetail title="Kịch bản" value={result.simulation.scenario} />
     </div>
-    <p className="panel-note">Đơn vị công việc và thời hạn dịch vụ là giả định mô phỏng trên dữ liệu giả lập.</p>
-  </Panel>
+    <p className="muted">Đơn vị công việc và thời hạn dịch vụ là giả định mô phỏng trên dữ liệu giả lập.</p>
+  </section>
 }
 
 export function BidTable({ catalog, result }: { catalog: DemoCatalog; result: Comparison }) {
@@ -175,16 +198,18 @@ export function Reports({ catalog, result, history }: { catalog: DemoCatalog; re
         </table>
       </div>}
     </Panel>
-    <Panel title="Xem trước báo cáo">
-      <div className="panel-body stack">
-        <details><summary>Thông tin lần tính</summary><dl className="metrics">
+    <section className="stack">
+      <h2>Xem trước báo cáo</h2>
+      <details className="result-card">
+        <summary>Thông tin lần tính</summary>
+        <dl className="metrics">
           <div><dt>Phiên bản dữ liệu</dt><dd>{preview.dataset_version}</dd></div>
           <div><dt>Mã lần tính</dt><dd className="break-value">{preview.scenario_id}</dd></div>
           <div><dt>Thời gian xử lý</dt><dd>{formatNumber(preview.elapsed_ms)} ms</dd></div>
-        </dl></details>
-        <PortfolioComparison result={preview} catalog={catalog} />
-        <Consortium result={preview} compact />
-      </div>
-    </Panel>
+        </dl>
+      </details>
+      <PortfolioComparison result={preview} catalog={catalog} />
+      <Consortium result={preview} compact />
+    </section>
   </div>
 }
