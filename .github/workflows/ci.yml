@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend/full-stack/backend
+        working-directory: backend/platform/backend
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
@@ -26,14 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend/full-stack/frontend
+        working-directory: backend/platform/frontend
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/full-stack/frontend/package-lock.json
+          cache-dependency-path: backend/platform/frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

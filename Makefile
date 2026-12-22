@@ -7,5 +7,5 @@ down:
 	docker compose down
 
 check:
-	cd backend/full-stack/backend && uv run --locked ruff check . && uv run --locked pytest
-	cd backend/full-stack/frontend && npm run lint && npm run typecheck && npm run build
+	cd backend/platform/backend && uv run --locked ruff check . && uv run --locked pytest
+	cd backend/platform/frontend && npm run lint && npm run typecheck && npm run build

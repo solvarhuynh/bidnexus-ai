@@ -3,9 +3,9 @@ FROM python:3.11-slim
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1 BIDNEXUS_DEMO_DIR=/app/demo
-COPY backend/full-stack/backend/pyproject.toml backend/full-stack/backend/uv.lock ./
+COPY backend/platform/backend/pyproject.toml backend/platform/backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
-COPY backend/full-stack/backend/src ./src
+COPY backend/platform/backend/src ./src
 COPY data/synthetic/demo-cases.json data/synthetic/generated-demo.json ./demo/
 RUN uv sync --locked --no-dev --no-editable \
     && useradd --system --uid 10001 --no-create-home bidnexus

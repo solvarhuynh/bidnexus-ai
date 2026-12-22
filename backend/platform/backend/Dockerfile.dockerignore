@@ -1,11 +1,11 @@
 **
 !backend
-!backend/full-stack
-!backend/full-stack/backend
-!backend/full-stack/backend/pyproject.toml
-!backend/full-stack/backend/uv.lock
-!backend/full-stack/backend/src
-!backend/full-stack/backend/src/**
+!backend/platform
+!backend/platform/backend
+!backend/platform/backend/pyproject.toml
+!backend/platform/backend/uv.lock
+!backend/platform/backend/src
+!backend/platform/backend/src/**
 **/__pycache__
 **/*.pyc
 !data
