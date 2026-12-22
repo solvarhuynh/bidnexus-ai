@@ -1,0 +1,115 @@
+# Phát triển và vận hành
+
+Tài liệu này là nơi tra cứu cách chạy, triển khai, dữ liệu, đánh giá và bảo mật. [README](../README.md) là điểm bắt đầu; [kiến trúc](ARCHITECTURE.md) ghi hợp đồng; [tiến độ](PROGRESS.md) ghi bằng chứng và lộ trình.
+
+## Chạy local
+
+Cần Docker Compose v2, hoặc Python 3.11 + uv và Node.js 22.13+ dòng 22 LTS / 24 LTS.
+
+```powershell
+Copy-Item .env.example .env
+# Điền POSTGRES_PASSWORD riêng trước khi chạy.
+docker compose up --build --wait
+```
+
+Mở `http://127.0.0.1:8080`; backend `/docs` ở cổng 8000. `/health` kiểm tiến trình, `/ready` kiểm PostgreSQL bằng `SELECT 1`. PostgreSQL chưa lưu nghiệp vụ. Dừng bằng `docker compose down`; giữ mật khẩu phù hợp volume đã có.
+
+Chạy phát triển với hai terminal:
+
+```powershell
+Set-Location backend/platform/backend
+uv python install 3.11
+uv sync --locked
+uv run --locked python -m uvicorn bidnexus.main:app --reload
+```
+
+```powershell
+Set-Location backend/platform/frontend
+npm ci
+npm run dev
+```
+
+Vite mặc định gọi backend `127.0.0.1:8000`; cấu hình `BIDNEXUS_BACKEND_URL` nếu đổi địa chỉ. Khi có PostgreSQL ngoài Compose, từ thư mục backend dùng `uv run --locked --env-file ../../../.env python -m uvicorn bidnexus.main:app --reload`. Sau khi đổi thư mục, nếu launcher `.venv` giữ đường dẫn cũ, tạo lại môi trường bằng `uv venv --clear` rồi `uv sync --locked`.
+
+## Kiểm tra
+
+```powershell
+Push-Location backend/platform/backend
+uv run --locked ruff check .
+uv run --locked python -m pytest
+Pop-Location
+Push-Location backend/platform/frontend
+npm run lint
+npm run typecheck
+npm run build
+Pop-Location
+```
+
+Kiểm qua giao diện các ca trong [tiến độ](PROGRESS.md#kịch-bản-chấp-nhận). Giữ kết quả test và benchmark đúng môi trường, commit, dữ liệu và seed đã chạy.
+
+## Triển khai Modal
+
+Từ root repo, đăng nhập đúng tài khoản Modal rồi triển khai ứng dụng CPU:
+
+```powershell
+python -m pip install modal
+modal setup
+modal profile current
+modal deploy deploy/modal_app.py
+```
+
+CLI in URL `https://…modal.run`. Mở URL, thử `/health`, PDF mẫu và kịch bản tăng chi phí B. Sau mỗi thay đổi, chạy kiểm tra local rồi chạy lại lệnh deploy; deploy không tự push Git. Để thử tạm thời dùng `modal serve deploy/modal_app.py` và dừng terminal sau khi thử.
+
+Bản web là demo synthetic, không có tài khoản người dùng hoặc lưu trạng thái nghiệp vụ bền vững. Chỉ sử dụng PDF thử nghiệm phi nhạy cảm theo khả năng upload được cấu hình. Không đặt Modal token vào repo hoặc frontend. Readiness PostgreSQL có thể chưa cấu hình trong chế độ demo; `/health` và API synthetic vẫn là phép kiểm chức năng.
+
+Fine-tuning là tác vụ riêng ở mốc sau: xác nhận dataset/split, model license, GPU và ngân sách; dùng Volume riêng cho checkpoint, manifest và cấu hình resume. Lệnh deploy web hiện tại không huấn luyện mô hình.
+
+## Dữ liệu và quyền sử dụng
+
+
+Prototype có fixture nghiệm thu A/B/C và X/Y/Z, một PDF mẫu và bộ sinh theo seed cho 20 doanh nghiệp, 8 gói thầu và 5 ca stress. Xem cách tái tạo tại [data/README.md](../data/README.md). Chưa thu HSMT hay dữ liệu doanh nghiệp thật trong repo. Mục tiêu M1 gồm 5–10 HSMT có quyền sử dụng, tập nhãn điều khoản, cặp query–evidence và kiểm tra dữ liệu synthetic theo giả định nghiệp vụ.
+
+1. Tra cứu EGP qua chức năng được phép. Đối chiếu mã thông báo và phiên bản mới nhất. Ghi nhận nguồn và quyền tái sử dụng trước khi tải, chia sẻ hoặc gửi nhà cung cấp OCR. Thông báo công khai được ghi đúng loại nguồn.
+2. Lưu bản gốc private với manifest có source_type, source_url (nếu có), collected_at, document_version, checksum, usage_permission, synthetic, verification_status. Lưu seed và phiên bản generator cho dữ liệu giả lập. Ghi lại tình trạng quyền và loại bỏ bản trùng theo ID, phiên bản và checksum.
+3. Chuẩn hóa Unicode, bảo toàn số trang/bảng, lưu lineage đến file gốc. Che hoặc loại dữ liệu cá nhân trước khi đưa vào bộ làm việc được chia sẻ. Kiểm trang trắng, lỗi OCR, ngôn ngữ và nguồn thiếu.
+4. Gắn nhãn nhân sự, kinh nghiệm, chứng chỉ, thiết bị, tài chính, thời hạn, loại khác, bắt buộc và phạm vi áp dụng. Gắn evidence đúng trang. Hai người soát điều khoản khó khi có reviewer. Ghi bất đồng và trạng thái chưa xác minh.
+5. Chia train/validation/test theo document ID và giữ các phiên bản cùng tender trong một split để chống leakage. Với 10 hồ sơ có thể dùng 6/2/2. Với tập nhỏ hơn, ghi giới hạn và dùng đánh giá thăm dò theo hồ sơ. Giữ dữ liệu synthetic ngoài báo cáo chất lượng trên HSMT thật.
+
+HSMT, hồ sơ năng lực thật, model và vector index lưu ngoài Git. Tách nguồn riêng tư khỏi fixture được cấp phép. Dùng [fixture demo](../data/synthetic/demo-cases.json) cho test kỹ thuật.
+
+
+## Đánh giá
+
+
+M0 chưa có dataset gắn nhãn hay kết quả benchmark. Định nghĩa run manifest gồm run ID, commit, môi trường, seed, dataset/split manifest, model/checkpoint, cấu hình, thời gian và đường dẫn kết quả. Đo các biến thể trên cùng tập test giữ riêng theo hồ sơ. Lưu kết quả thô để truy lại lỗi theo trang. Chỉ báo chỉ số đã chạy và phân biệt tập thật với synthetic.
+
+| Nhiệm vụ | Biến thể | Metrics |
+| --- | --- | --- |
+| OCR | PDF parser và VNPT SmartReader trên scan/bảng | CER, WER, tỷ lệ trang đọc được |
+| Phân loại | Keyword/regex, PhoBERT frozen + classifier head, fine-tuned PhoBERT | Precision, recall, F1, macro-F1, confusion matrix, mandatory-clause recall |
+| Retrieval | BM25, BGE-M3, hybrid, hybrid + bge-reranker-v2-m3 | Recall@K, MRR, nDCG@K, p50/p95 latency |
+| LLM extraction | Structured extraction với schema và bằng chứng, đánh giá lỗi phủ định và trang | Field-level F1, exact match, citation accuracy, schema validation rate, hallucination error rate |
+| Tối ưu | Greedy, brute force quy mô nhỏ, CP-SAT | Vi phạm ràng buộc, objective, solver status, solve time |
+| Mô phỏng | Baseline lịch cố định, kịch bản có seed và phân tích độ nhạy | Tái lập, phân phối chi phí, thiếu tài nguyên, tỷ lệ đạt SLA |
+
+Đo recall điều khoản bắt buộc ≥95%, citation accuracy ≥90%, 0 vi phạm ràng buộc cứng và p95 tính lại <3 giây như mục tiêu tham chiếu proposal. Công bố cỡ mẫu, phần cứng và cấu hình cùng kết quả, kèm giới hạn của mẫu. Đưa trường hợp thiếu căn cứ sang duyệt tay.
+
+
+## Bảo mật và phạm vi triển khai
+
+
+Prototype phục vụ phát triển local. Compose bind cổng backend/frontend vào loopback, giữ PostgreSQL trong mạng nội bộ và đọc secret từ môi trường. Readiness chỉ phản hồi trạng thái tổng quát, kiểm DB bằng câu lệnh `SELECT 1` cố định. Yêu cầu POST từ trình duyệt bị giới hạn origin, còn mọi response demo đặt `Cache-Control: no-store`. UI hiển thị văn bản PDF qua React và bản Nginx có Content Security Policy.
+
+PDF được đọc trong bộ nhớ theo request. Parser chạy ở tiến trình con, có giới hạn kích thước, số trang, lượng văn bản, thời gian, số lượt đồng thời và bộ nhớ trên Linux. Ứng dụng bỏ qua tên tệp khi xử lý. Tài liệu chỉ đi qua bộ đọc và tra cứu từ khóa, các gợi ý giữ trạng thái `UNVERIFIED`. Tính lại kịch bản dùng fixture và không đẩy dữ liệu đi dịch vụ ngoài. Rule engine loại ứng viên thiếu consent phù hợp và backend giữ ràng buộc dù có force-select.
+
+Phạm vi review local gồm biên upload, request kịch bản, nguồn dữ liệu, ràng buộc consent và lockfiles. Tiến trình parser vẫn chạy cùng user hệ thống. Trước môi trường chia sẻ cần hoàn thiện các kiểm soát dưới đây.
+
+| Ranh giới | Kiểm soát dự kiến và ca kiểm |
+| --- | --- |
+| API và tenant | Xác thực JWT qua thư viện chuẩn, kiểm issuer/audience/thời hạn. Áp dụng RBAC và tenant trên query, file và job. Test truy cập chéo tenant và thao tác sai quyền. |
+| Đồng ý chia sẻ | Tối thiểu hóa trường và thời hạn, ghi phạm vi và thu hồi. Test consent hết hạn và partner withdrawal. |
+| PDF/scan | Giới hạn kích thước, kiểm loại tệp bằng nội dung, parser cách ly và lưu private. Nội dung tài liệu là dữ liệu. Trích xuất JSON theo schema, đối chiếu nguồn và chặn tác động công cụ từ chỉ dẫn trong PDF. |
+| Phê duyệt | Kiểm version và quyền, audit append-only với actor và thời gian. Undo ghi bản mới. Chỉ xuất sau duyệt và kiểm quyền tải. |
+| Vận hành | TLS khi chia sẻ, secret store và quyền tối thiểu, log ẩn dữ liệu riêng, retention/backup theo chính sách. Rà quyền sử dụng HSMT, API, thư viện và model. |
+
+Giữ quy tắc theo HSMT, tư cách và pháp luật được chuyên gia xác minh. Cấm dùng hoặc trao đổi giá bí mật của đối thủ, gợi ý thông thầu hoặc phân chia thị trường và chia sẻ ngoài consent. Ép chọn luôn chịu ràng buộc cứng. Việc nộp hồ sơ và cam kết/thay đổi liên danh chính thức thuộc người có thẩm quyền.

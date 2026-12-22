@@ -19,7 +19,7 @@ Giữ ba thư mục theo vai trò và dùng FastAPI modular monolith, React/Vite
 
 | Môi trường | Lệnh và quan sát |
 | --- | --- |
-| Backend local · Python 3.11 | Trong `backend/full-stack/backend`, `uv run --locked ruff check .` qua và `uv run --locked python -m pytest -q` qua 42 ca. Unit và HTTP qua ASGI, mock DB trong test readiness. QA chạy độc lập cũng qua 42 ca. |
+| Backend local · Python 3.11 | Trong `backend/platform/backend`, `uv run --locked ruff check .` qua và `uv run --locked python -m pytest -q` qua 42 ca. Unit và HTTP qua ASGI, mock DB trong test readiness. QA chạy độc lập cũng qua 42 ca. |
 | Frontend · Node 22.24.0 | Docker build chạy `npm ci` và `npm run build`. `npm run lint` và `npm run typecheck` qua trong image build. Rollup cảnh báo annotation từ Zod và vẫn tạo bundle. |
 | Docker Compose local | `docker compose -p bidnexus-foundation-check up --build --wait` đưa cả ba service lên healthy. FastAPI trực tiếp và Nginx nhận readiness từ PostgreSQL thật. |
 | Playwright qua Nginx | Thấy B+C lãi 205 triệu VND, A+C lãi 160 triệu sau tăng chi phí B, ép A+B vô nghiệm do cần 14 người trong khi có 12, và Y rút thì X+Z. Kiểm PDF mẫu, multipart upload, văn bản trang nguồn, báo cáo và chiều ngang tại 390 px. |
@@ -29,4 +29,64 @@ Giữ ba thư mục theo vai trò và dùng FastAPI modular monolith, React/Vite
 
 ### Mốc tiếp theo
 
-Xác nhận quyền sử dụng HSMT và thông tin tích hợp VNPT. Hoàn thiện luồng xác minh điều khoản theo trang trước khi chuyển bằng chứng từ hồ sơ mới vào rule engine. Gắn phiên bản, quyền và audit khi lưu kịch bản. Xem [kế hoạch dữ liệu](DATASET.md), [lộ trình](ROADMAP.md) và [cách chạy demo](DEMO.md).
+Xác nhận quyền sử dụng HSMT và thông tin tích hợp VNPT. Hoàn thiện luồng xác minh điều khoản theo trang trước khi chuyển bằng chứng từ hồ sơ mới vào rule engine. Gắn phiên bản, quyền và audit khi lưu kịch bản. Xem [kế hoạch dữ liệu](DEVELOPMENT.md#dữ-liệu-và-quyền-sử-dụng), [lộ trình](PROGRESS.md#lộ-trình) và [cách chạy demo](PROGRESS.md#kịch-bản-chấp-nhận).
+
+
+## Kịch bản chấp nhận
+
+
+[Fixture JSON](../data/synthetic/demo-cases.json) lưu đầu vào và kết quả kỳ vọng riêng cho từng ca. API chạy thuật toán từ đầu vào. Các test đối chiếu với kết quả kỳ vọng.
+
+| Case | Thao tác | Kết quả chấp nhận |
+| --- | --- | --- |
+| 01 — Danh mục | Tối ưu A/B/C với 12 người rồi tăng chi phí B thêm 70 triệu VND. | Ban đầu B+C, lãi 205 triệu, dùng 10 người. Stress chọn A+C, lãi 160 triệu, dùng 12 người. A+B cần 14 người. |
+| 02 — Liên danh | Gói D cần 15 người và một hợp đồng tương tự. Đánh giá XY/XZ/YZ, sau đó cho Y rút. | XY và XZ PASS. YZ FAIL vì thiếu hợp đồng tương tự. Đánh giá lại XZ theo toàn bộ ràng buộc. Trả infeasible nếu mọi thay thế bị loại. |
+| 03 — Shapley | Tính cho ba ứng viên, rồi tính lại trên liên danh XY. | X/Y/Z lần lượt 60/15/15 triệu VND. Với XY, X/Y là 45/45 triệu VND, không có phân bổ cho Z. |
+| 04 — Không khả thi | Ép chọn A+B dưới giới hạn 12 người. | INFEASIBLE và lý do staff cần 14, có 12. Giữ nguyên ràng buộc. |
+
+1. Chạy ứng dụng theo [README](../README.md). Vào **Hồ sơ thầu**, mở PDF mẫu gói D và tra cứu `nhân sự`. Chỉ cho người xem số trang, đoạn dẫn và trạng thái gợi ý chưa xác minh. Hai điều kiện đã duyệt thủ công cho demo xuất hiện trong luồng liên danh.
+2. Vào **Điều hành kịch bản**, xem danh mục cơ sở và đổi chi phí gói B thêm `70` triệu đồng. Bấm **Tính lại kịch bản** và so sánh hai cột. Giải thích rằng lợi nhuận là doanh thu trừ chi phí theo giả định trúng và thực hiện các gói đã chọn.
+3. Bấm **Đặt lại**, ép chọn A và B rồi tính lại. Chỉ ra giới hạn 12 người và trạng thái `INFEASIBLE`.
+4. Đặt lại, cho Y rút và tính lại. Mở **Liên danh** để xem X+Z, đối chiếu nguyên nhân Y+Z không đạt ở ca cơ sở và xem Fair Share theo thành viên được chọn.
+5. Mở **Hồ sơ và báo cáo** để xem kịch bản và bản xem trước trong phiên hiện tại. Các mốc lưu bền, duyệt và xuất file được theo dõi tại [ROADMAP.md](PROGRESS.md#lộ-trình).
+
+
+## Phạm vi sản phẩm
+
+
+BidNexus AI thuộc VNPT AI Hackathon 2026, Track 1 – The Dreamer, Đề 06 Bidding. Khách hàng đầu tiên dự kiến là nhà thầu SME trong ngành vệ sinh công nghiệp và vận hành cơ sở. Chuyên viên đấu thầu cần đọc bằng chứng và đối chiếu điều kiện. Vận hành và tài chính cung cấp lịch, công suất và chi phí. Người có thẩm quyền duyệt phương án.
+
+Câu hỏi trung tâm là nên dự gói nào, cùng ai, và nếu trúng có đủ khả năng thực hiện có lãi hay không.
+
+## Luồng MVP dự kiến
+
+1. Nhập PDF/scan HSMT. Tách điều khoản và hiển thị đoạn, trang nguồn để xác minh.
+2. Đối chiếu năng lực và lịch. Kết quả là PASS, FAIL hoặc UNKNOWN.
+3. Khi thiếu điều kiện, tìm đối tác đã đồng ý, kiểm tra tổ hợp và giải thích Fair Share để hỗ trợ đàm phán.
+4. Mô phỏng biến động chi phí, nhân lực, khối lượng và đối tác. Kiểm tra lại tư cách và ràng buộc HSMT.
+5. Chọn danh mục nhiều gói trong năng lực còn lại, với giá sàn nội bộ và biên lợi nhuận tối thiểu.
+6. Live Control Center cho phép thay giả định, khóa hoặc ép chọn, so sánh trước/sau, duyệt và hoàn tác có lịch sử.
+7. Xuất checklist có dẫn nguồn, dự toán, phân công và bản nháp DOCX/XLSX sau duyệt.
+
+MVP giới hạn ở một ngành. Dự báo xác suất thắng, camera/robot và ERP thuộc phạm vi mở rộng khi có dữ liệu và nhu cầu xác nhận. Câu hỏi pháp lý, tư cách và thỏa thuận cuối cùng do người có thẩm quyền xét. Trạng thái triển khai hiện tại ở [PROGRESS.md](PROGRESS.md), ca chấp nhận ở [DEMO.md](PROGRESS.md#kịch-bản-chấp-nhận).
+
+
+## Lộ trình
+
+
+Các mốc dưới đây mô tả điều kiện hoàn thiện nghiệp vụ với dữ liệu được phép. Prototype synthetic đã triển khai sớm một phần M2 và M4–M9 để kiểm thử luồng end-to-end. Mỗi mốc tiếp tục khi người dùng giao. [PROGRESS.md](PROGRESS.md) ghi tình trạng và bằng chứng.
+
+| Mốc | Mục tiêu và điều kiện trước | Phạm vi và đầu ra kỹ thuật | Kiểm thử và điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| M0 · Foundation & Architecture | Tạo nền từ proposal và repo ban đầu. | Modular monolith, shell, Compose, contracts, docs, fixture, CI. | FastAPI chạy; probe tách liveness và readiness; frontend gọi backend thật; Compose, lint/test/build và smoke được xác minh. |
+| M1 · Data Collection & Dataset Audit | M0 được duyệt và có quyền truy cập nguồn. | Manifest, audit quyền, hồ sơ được phép, công ty synthetic, nhãn và split theo hồ sơ. | Kiểm hash, phiên bản, quyền, dữ liệu riêng, seed và leakage. Báo số lượng thật cùng phần còn thiếu. |
+| M2 · Document Intelligence & OCR | Có bộ tài liệu được phép từ M1. | Ingest PDF, adapter SmartReader/parser, trang và đoạn có lineage, quyền tệp. | Ca scan, bảng, trùng file, timeout và lỗi OCR. Mở được bằng chứng đúng trang. |
+| M3 · Clause Classification & Hybrid RAG | M2 và tập nhãn/split đã kiểm. | Baseline phân loại, PhoBERT, BM25+BGE-M3+reranker, extraction schema và xác minh. | So sánh baseline trên split cố định, kiểm trích dẫn và trường hợp chưa đủ bằng chứng. |
+| M4 · Company Capacity & Eligibility Engine | Có điều khoản xác minh từ M3. | Hồ sơ năng lực, hợp đồng đang chạy, lịch khả dụng, rule versioning. | PASS/FAIL/UNKNOWN theo ca biên, điều kiện thiếu và công suất theo kỳ. |
+| M5 · Consortium Builder & Fair Share | Rule engine M4 và mô hình consent. | Tổ hợp theo phạm vi điều khoản, trùng tư cách, xung đột lịch, Shapley theo nhóm. | Ca 02–03 và quyền truy cập, đổi đối tác, tổng đóng góp và tính đối xứng. |
+| M6 · Economic Decision Engine | Đầu vào đủ điều kiện từ M4/M5. | CP-SAT chọn danh mục, giá sàn, giới hạn tài nguyên, giải thích và status. | Ca 01/04, đối chiếu brute force nhỏ và greedy, không vi phạm hard constraint. |
+| M7 · Operational Digital Twin | M6 và đầu vào có giả định/nguồn vận hành. | Mô phỏng nguồn lực, chi phí, SLA, biến động và đối tác rút. | Seed tái lập, độ nhạy và kiểm lại lịch, chi phí, năng lực. |
+| M8 · Live Control Center | M5–M7 có contract tích hợp. | What-if, khóa/ép chọn, snapshot, trước/sau, duyệt và undo. | Kiểm ghi đồng thời, version cũ, retry, audit và đo p95 khi tính lại. |
+| M9 · Bid Execution & Export | M8 duyệt được snapshot. | Checklist, dự toán, phân công, dẫn nguồn, báo cáo rủi ro, DOCX/XLSX. | Kiểm quyền xuất, dữ liệu và citation đúng phiên bản đã duyệt. |
+| M10 · Integration, Evaluation & Security | M2–M9 chạy được. | End-to-end, đánh giá AI, solver và hardening, benchmark có nguồn. | Kiểm tenant/RBAC, file upload, lỗi provider, log, các ca demo và chỉ số thực đo. |
+| M11 · Deployment & Hackathon Demo | M10 qua nghiệm thu và có quyền môi trường. | Triển khai, runbook, kịch bản bảy bước và phương án khôi phục. | Smoke thực tế, demo tính lại từ input và xác nhận số đo/giới hạn. |
