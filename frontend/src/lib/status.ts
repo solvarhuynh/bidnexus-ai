@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './validation'
 
 const healthSchema = z.object({ status: z.literal('ok') })
 const readinessSchema = z.discriminatedUnion('status', [

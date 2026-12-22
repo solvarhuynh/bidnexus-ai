@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './validation'
 
 const numberMap = z.record(z.string(), z.number())
 const scenarioInputSchema = z.object({
