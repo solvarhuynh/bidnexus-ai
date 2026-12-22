@@ -32,7 +32,7 @@ def _solve(client, **overrides):
 
 
 def test_baseline_stress_and_shapley_match_independent_fixture(demo_client):
-    root = Path(__file__).resolve().parents[5]
+    root = Path(__file__).resolve().parents[3]
     fixture = json.loads((root / "data/synthetic/demo-cases.json").read_text(encoding="utf-8"))
     economic, _, shares, _ = fixture["cases"]
     result = _solve(demo_client, cost_deltas_vnd=economic["input"]["cost_deltas_vnd"])

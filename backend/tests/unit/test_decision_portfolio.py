@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from bidnexus.contracts.models import TimeWindow
 from bidnexus.decision.portfolio import Bid, PortfolioInput, floor_price, solve_portfolio
 
-FIXTURE = Path(__file__).resolve().parents[5] / "data/synthetic/demo-cases.json"
+FIXTURE = Path(__file__).resolve().parents[3] / "data/synthetic/demo-cases.json"
 
 
 def request_for_demo() -> PortfolioInput:

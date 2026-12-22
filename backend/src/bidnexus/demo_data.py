@@ -55,14 +55,16 @@ class DemoFixture(Contract):
     consortium: FixtureConsortium
 
 
+def _demo_directory() -> Path:
+    configured = os.environ.get("BIDNEXUS_DEMO_DIR")
+    if configured is not None:
+        return Path(configured)
+    return Path(__file__).resolve().parents[3] / "data" / "synthetic"
+
+
 @lru_cache(maxsize=1)
 def load_fixture() -> DemoFixture:
-    directory = Path(
-        os.environ.get(
-            "BIDNEXUS_DEMO_DIR", Path(__file__).resolve().parents[5] / "data" / "synthetic"
-        )
-    )
-    raw = json.loads((directory / "demo-cases.json").read_text(encoding="utf-8"))
+    raw = json.loads((_demo_directory() / "demo-cases.json").read_text(encoding="utf-8"))
     # Acceptance expectations belong to tests. The runtime validates inputs only.
     fixture = DemoFixture.model_validate({key: raw[key] for key in DemoFixture.model_fields})
     if not fixture.provenance.synthetic or fixture.provenance.seed is None:
@@ -76,12 +78,7 @@ def load_fixture() -> DemoFixture:
 
 @lru_cache(maxsize=1)
 def generated_dataset_counts() -> tuple[int, int]:
-    directory = Path(
-        os.environ.get(
-            "BIDNEXUS_DEMO_DIR", Path(__file__).resolve().parents[5] / "data" / "synthetic"
-        )
-    )
-    generated = json.loads((directory / "generated-demo.json").read_text(encoding="utf-8"))
+    generated = json.loads((_demo_directory() / "generated-demo.json").read_text(encoding="utf-8"))
     if generated["provenance"]["synthetic"] is not True:
         raise ValueError("Generated records must have synthetic provenance")
     return len(generated["companies"]), len(generated["tenders"])

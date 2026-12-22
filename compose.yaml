@@ -15,7 +15,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: backend/platform/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
@@ -36,7 +36,7 @@ services:
       timeout: 5s
       retries: 10
   frontend:
-    build: ./backend/platform/frontend
+    build: ./frontend
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:

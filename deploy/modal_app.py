@@ -6,7 +6,6 @@ from pathlib import Path
 import modal
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORM = ROOT / "backend" / "platform"
 APP_NAME = "bidnexus-ai"
 # Match the active workspace. Override only when deploying to another Modal account.
 PUBLIC_ORIGIN = os.environ.get(
@@ -17,13 +16,16 @@ image = (
     modal.Image.from_registry("node:22-bookworm-slim", add_python="3.11")
     .pip_install_from_requirements(str(ROOT / "deploy" / "requirements.txt"))
     .add_local_dir(
-        PLATFORM / "frontend", "/app/frontend", copy=True,
+        ROOT / "frontend", "/app/frontend", copy=True,
         ignore=["node_modules", "dist", ".vite", ".env", ".env.*"],
     )
     .run_commands("cd /app/frontend && npm ci && npm run build && rm -rf node_modules")
-    .add_local_dir(PLATFORM / "backend" / "src", "/app/backend/src", copy=True)
+    .add_local_dir(
+        ROOT / "backend" / "src", "/app/backend/src", copy=True,
+        ignore=["**/__pycache__", "**/*.pyc"],
+    )
     .add_local_file(
-        PLATFORM / "backend" / "pyproject.toml", "/app/backend/pyproject.toml", copy=True
+        ROOT / "backend" / "pyproject.toml", "/app/backend/pyproject.toml", copy=True
     )
     # The PDF sandbox runs Python with -I, so source must be installed rather than
     # exposed only through PYTHONPATH (which isolated Python deliberately ignores).

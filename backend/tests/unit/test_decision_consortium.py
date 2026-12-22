@@ -16,7 +16,7 @@ from bidnexus.decision.consortium import (
     search_consortia,
 )
 
-FIXTURE = Path(__file__).resolve().parents[5] / "data/synthetic/demo-cases.json"
+FIXTURE = Path(__file__).resolve().parents[3] / "data/synthetic/demo-cases.json"
 
 
 @pytest.fixture

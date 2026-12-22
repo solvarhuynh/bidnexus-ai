@@ -131,7 +131,7 @@ App Expo SDK 58 có bốn tab dùng API demo, font tương ứng với web, bón
 
 Runtime mới trên [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run) khớp nguồn `4fb0147`: entry `index-DdwfVjhY.js`, CSS `index-CPM1EWTb.css`. Sidebar và điều khiển nổi dùng kính CSS, viền sáng và bóng nhiều lớp; khối lợi nhuận dùng giọt nước SVG nguyên bản có chuyển động theo chuột. Giữ nền đặc cho nội dung dữ liệu. Bổ sung trả focus khi đóng menu bằng Escape và sửa cấu trúc nhãn slider. Ảnh trang trí web cũ đã được bỏ; app Expo giữ tài nguyên và giao diện riêng.
 
-[DESIGN.md](../backend/platform/frontend/DESIGN.md) ghi nguồn tham khảo, các skill đã áp dụng, cấu hình font/vật liệu/motion, lỗi đã gặp và quy trình dùng lại. Đã cài `improve-animations`, `apple-design`, `improve-react` và Frontend Design của Anthropic với alias riêng; dùng UI Skills `baseline-ui` và `fixing-motion-performance`. Đợt này không dùng Figma MCP hay sinh ảnh AI.
+[DESIGN.md](../frontend/DESIGN.md) ghi nguồn tham khảo, các skill đã áp dụng, cấu hình font/vật liệu/motion, lỗi đã gặp và quy trình dùng lại. Đã cài `improve-animations`, `apple-design`, `improve-react` và Frontend Design của Anthropic với alias riêng; dùng UI Skills `baseline-ui` và `fixing-motion-performance`. Đợt này không dùng Figma MCP hay sinh ảnh AI.
 
 | Kiểm tra | Bằng chứng bản Liquid Glass |
 | --- | --- |
@@ -168,7 +168,7 @@ Kiểm 33 liên kết local trong ba tài liệu thay đổi đều tồn tại,
 
 Runtime trên [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run) tương ứng nguồn `f558563`, deployment `v9`: entry `index-DOhFoM-h.js`, CSS `index-DC__wuaT.css`. Đổi xanh chủ đạo sang `#087443`, làm sáng màu biểu đồ và khối lợi nhuận. Sidebar dùng lớp trắng trong hơn, blur 28 px, viền sáng và bóng nhẹ; mục đang chọn dùng kính xanh mint. Ba quầng xanh tròn nằm sau nền để lớp kính thấy được màu bên dưới; dùng gradient tĩnh, không thêm vòng lặp animation blur.
 
-Banner chuyển sang xanh lá–trắng tại `docs/assets/banner.gif`, cập nhật đường dẫn README và giữ nguyên chữ, 46 frame, alpha, timing, disposal, loop cùng dung lượng 1.399.502 byte. Hai ảnh README được chụp lại từ cloud trong phiên Chrome headless riêng, viewport 1440 × 1000, DPR 1, chờ font và số liệu hoàn tất chuyển động. [DESIGN.md](../backend/platform/frontend/DESIGN.md) ghi lại bảng màu, vật liệu kính và fallback.
+Banner chuyển sang xanh lá–trắng tại `docs/assets/banner.gif`, cập nhật đường dẫn README và giữ nguyên chữ, 46 frame, alpha, timing, disposal, loop cùng dung lượng 1.399.502 byte. Hai ảnh README được chụp lại từ cloud trong phiên Chrome headless riêng, viewport 1440 × 1000, DPR 1, chờ font và số liệu hoàn tất chuyển động. [DESIGN.md](../frontend/DESIGN.md) ghi lại bảng màu, vật liệu kính và fallback.
 
 | Kiểm tra | Bằng chứng |
 | --- | --- |

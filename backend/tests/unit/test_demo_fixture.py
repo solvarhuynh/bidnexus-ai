@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def test_demo_fixture_defines_four_synthetic_acceptance_cases() -> None:
-    repo = Path(__file__).resolve().parents[5]
+    repo = Path(__file__).resolve().parents[3]
     fixture = json.loads((repo / "data/synthetic/demo-cases.json").read_text(encoding="utf-8"))
 
     assert fixture["provenance"]["synthetic"] is True

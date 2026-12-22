@@ -37,7 +37,7 @@ def test_chunks_preserve_unicode_page_offsets_and_evidence() -> None:
 
 
 def test_generated_dataset_matches_seeded_inputs() -> None:
-    data = Path(__file__).resolve().parents[5] / "data"
+    data = Path(__file__).resolve().parents[3] / "data"
     generator = runpy.run_path(str(data / "generate_synthetic.py"))
     fixture = data / "synthetic/generated-demo.json"
     checked_fixture = json.loads(fixture.read_text(encoding="utf-8"))

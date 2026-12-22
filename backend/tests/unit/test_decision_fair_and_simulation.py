@@ -6,7 +6,7 @@ import pytest
 from bidnexus.decision.fair_share import shapley_vnd
 from bidnexus.decision.simulation import SimulationInput, simulate
 
-FIXTURE = Path(__file__).resolve().parents[5] / "data/synthetic/demo-cases.json"
+FIXTURE = Path(__file__).resolve().parents[3] / "data/synthetic/demo-cases.json"
 
 
 def test_shapley_fixed_example_efficiency_symmetry_and_selected_group() -> None:

@@ -19,14 +19,14 @@ Repo dùng một `.env` ở thư mục gốc cho cấu hình local và `.env.exa
 Chạy phát triển với hai terminal:
 
 ```powershell
-Set-Location backend/platform/backend
+Set-Location backend
 uv python install 3.11
 uv sync --locked
-uv run --locked --env-file ../../../.env python -m uvicorn bidnexus.main:app --reload
+uv run --locked --env-file ../.env python -m uvicorn bidnexus.main:app --reload
 ```
 
 ```powershell
-Set-Location backend/platform/frontend
+Set-Location frontend
 npm ci
 npm run dev
 ```
@@ -35,7 +35,7 @@ Vite mặc định gọi backend `127.0.0.1:8000`; cấu hình `BIDNEXUS_BACKEND
 
 ## Expo Go
 
-Từ `backend/platform/mobile`, chạy `npm ci` rồi `npm start` để mở Metro. Dùng Expo Go tương thích SDK 58 trên điện thoại cùng Wi-Fi và quét QR của Metro. Giữ terminal chạy trong lúc dùng app. Sau khi thay đổi mạng, quét lại QR mới. Nếu máy đang chạy một phiên Metro cho app này, có thể dùng luôn địa chỉ `exp://` của phiên đó.
+Từ `mobile`, chạy `npm ci` rồi `npm start` để mở Metro. Dùng Expo Go tương thích SDK 58 trên điện thoại cùng Wi-Fi và quét QR của Metro. Giữ terminal chạy trong lúc dùng app. Sau khi thay đổi mạng, quét lại QR mới. Nếu máy đang chạy một phiên Metro cho app này, có thể dùng luôn địa chỉ `exp://` của phiên đó.
 
 Ứng dụng native gọi API HTTPS của Modal trong `api.ts`. Tổng quan dùng danh mục vừa tính. Kịch bản cho phép thay nhân sự, tăng chi phí B theo bước 10 triệu đồng và ép chọn gói. Liên danh tính lại khi Y hoặc Z rút. Hồ sơ đọc PDF mẫu hoặc gửi PDF thử nghiệm tối đa 5 MiB lên server. Các lựa chọn chỉ giữ trong phiên. Expo Go chạy qua Metro trên máy phát triển.
 
@@ -49,11 +49,11 @@ npx expo export --platform ios
 ## Kiểm tra
 
 ```powershell
-Push-Location backend/platform/backend
+Push-Location backend
 uv run --locked ruff check .
 uv run --locked python -m pytest
 Pop-Location
-Push-Location backend/platform/frontend
+Push-Location frontend
 npm run lint
 npm run typecheck
 npm run build
@@ -77,10 +77,10 @@ python deploy/smoke.py https://trungnghia1862--bidnexus-ai-web.us-east.modal.run
 
 Web hiện tại: **https://trungnghia1862--bidnexus-ai-web.us-east.modal.run**, workspace `trungnghia1862`, app `bidnexus-ai`. Đã triển khai bằng Modal CLI 1.7.0. Biến `MODAL_SERVER_URL` chọn endpoint API đơn vì endpoint mặc định của CLI này bị timeout trên máy hiện tại.
 
-Sau mỗi thay đổi, chạy kiểm tra local, deploy lại và chạy smoke bằng URL CLI trả về. Deploy web và push Git là hai thao tác riêng. Image dựng frontend bằng Node 22, cài backend từ nguồn và dùng dependency Python khóa từ uv. Khi đổi dependency backend, tái tạo danh sách deploy từ thư mục `backend/platform/backend`:
+Sau mỗi thay đổi, chạy kiểm tra local, deploy lại và chạy smoke bằng URL CLI trả về. Deploy web và push Git là hai thao tác riêng. Image dựng frontend bằng Node 22, cài backend từ nguồn và dùng dependency Python khóa từ uv. Khi đổi dependency backend, tái tạo danh sách deploy từ thư mục `backend`:
 
 ```powershell
-uv export --locked --no-dev --no-emit-project --no-hashes --format requirements-txt --output-file ../../../deploy/requirements.txt
+uv export --locked --no-dev --no-emit-project --no-hashes --format requirements-txt --output-file ../deploy/requirements.txt
 ```
 
 Web dùng CPU 1 core, RAM 1 GiB, tối đa 2 container và tự thu về 0 khi không hoạt động; không có GPU hay Volume. Cold start có thể cần chờ. Khi đổi tài khoản hoặc URL, đặt `$env:BIDNEXUS_PUBLIC_ORIGIN` bằng HTTPS origin chính xác trước khi deploy, rồi chạy smoke trên URL mới. Origin gồm hậu tố vùng như `.us-east.modal.run`; không dùng URL đoán. Muốn thử `modal serve`, lấy URL preview rồi đặt origin preview tương ứng và khởi động lại; bản deploy hiện tại mặc định chỉ nhận browser POST từ URL production.
@@ -149,7 +149,7 @@ Kết hợp với các skill đã có: `hackathon-guarded-data` cho provenance/s
 Khi bắt đầu milestone model, thực hiện theo thứ tự:
 
 1. Kiểm quyền, nhãn, phiên bản và trùng lặp; chia theo tender/document, giữ các phiên bản cùng gói trong một split. Khóa test, chỉ chọn hyperparameter/threshold bằng validation. Không chia ngẫu nhiên các chunk của cùng hồ sơ qua train/test.
-2. Lưu baseline và manifest theo [schema hiện có](../backend/intelligence/configs/experiment.schema.json): commit, seed, dataset/split, môi trường, cấu hình và kết quả. Pin thêm model revision, tokenizer, preprocessing và dependency trong cấu hình được dẫn bởi manifest.
+2. Lưu baseline và manifest theo [schema hiện có](../ai/configs/experiment.schema.json): commit, seed, dataset/split, môi trường, cấu hình và kết quả. Pin thêm model revision, tokenizer, preprocessing và dependency trong cấu hình được dẫn bởi manifest.
 3. Kiểm tiny batch/overfit và smoke run `max_steps=1` trước job dài; kiểm tensor/label, evaluator và đường dẫn lưu. Dùng tập nhỏ để kiểm kỹ thuật, không dùng điểm smoke làm benchmark.
 4. Với Modal, tạo job GPU riêng có thời gian tối đa, ngân sách, checkpoint trên Volume và resume; không gắn training vào web CPU hiện tại. Chọn batch/precision/LoRA theo GPU và phiên bản thư viện đã khóa, không tự mở sweep hay tăng quy mô.
 5. Chọn checkpoint bằng validation; so với baseline trên test đã khóa sau khi chốt cấu hình. Ghi lỗi theo trang/lớp, cỡ mẫu, latency, bộ nhớ/chi phí và giới hạn. Đổi model hoặc reindex chỉ sau khi kiểm contract, chất lượng và cách rollback.
@@ -200,6 +200,6 @@ Giữ quy tắc theo HSMT, tư cách và pháp luật được chuyên gia xác 
 
 ## Thiết kế và nguồn tham khảo
 
-Đọc [kinh nghiệm thiết kế web](../backend/platform/frontend/DESIGN.md) trước khi sửa giao diện. Tài liệu ghi nguồn tham khảo, vai trò từng skill, font, token, cách làm kính/giọt nước, motion, lỗi đã gặp và quy trình kiểm browser. Web dùng Be Vietnam Pro cho nội dung, Manrope cho tiêu đề; sidebar và điều khiển nổi mô phỏng Liquid Glass bằng CSS, giọt nước là SVG gốc. Số liệu và biểu đồ lấy từ API.
+Đọc [kinh nghiệm thiết kế web](../frontend/DESIGN.md) trước khi sửa giao diện. Tài liệu ghi nguồn tham khảo, vai trò từng skill, font, token, cách làm kính/giọt nước, motion, lỗi đã gặp và quy trình kiểm browser. Web dùng Be Vietnam Pro cho nội dung, Manrope cho tiêu đề; sidebar và điều khiển nổi mô phỏng Liquid Glass bằng CSS, giọt nước là SVG gốc. Số liệu và biểu đồ lấy từ API.
 
 App Expo dùng React Native `Animated`, Expo Haptics và ảnh `tide.jpg` riêng. Thay đổi web không tự thay đổi vật liệu native. [SVG pipeline](assets/pipeline.svg) trong README dùng Excalifont của Excalidraw, đã xuất chữ thành vector để hiển thị nhất quán khi nhúng ảnh. Nguồn font, revision và SIL Open Font License 1.1 nằm trong metadata của SVG; nhãn đọc được trong `aria-label`, còn đổi hình chữ cần xuất lại outline. Sơ đồ phản ánh luồng đang triển khai. Bằng chứng và giới hạn kiểm thử của từng bản nằm trong [PROGRESS.md](PROGRESS.md).

@@ -1,6 +1,6 @@
 # Kiến trúc
 
-BidNexus AI chạy dưới dạng modular monolith. Ba thư mục vai trò nằm dưới `backend/`. FastAPI chạy các package nghiệp vụ trong cùng tiến trình ứng dụng. React dùng Vite khi phát triển và Nginx trong Compose. PostgreSQL phục vụ readiness probe hiện tại.
+BidNexus AI chạy dưới dạng modular monolith. `backend/`, `frontend/` và `mobile/` nằm ở gốc repo và thuộc vai trò Full-stack. Hai vai trò còn lại có `ai/` và `decision-engine/`. FastAPI chạy các package nghiệp vụ trong cùng ứng dụng. React dùng Vite khi phát triển và Nginx trong Compose. PostgreSQL phục vụ readiness probe hiện tại.
 
 ## Hệ thống
 
@@ -65,9 +65,9 @@ Các thuật toán nhận contract Pydantic, chạy độc lập với HTTP, dat
 
 | Phần | Vị trí |
 | --- | --- |
-| Hợp đồng dùng chung, HTTP, môi trường chạy và giao diện | [Platform](../backend/platform/README.md) |
-| PDF runtime trong package FastAPI, bộ sinh dataset tại `data/`, cấu hình thực nghiệm | [Intelligence · AI/ML](../backend/intelligence/README.md) |
-| Điều kiện, liên danh, Shapley, danh mục và mô phỏng trong package `bidnexus.decision` | [Decision Engine](../backend/decision-engine/README.md) |
+| Hợp đồng dùng chung, HTTP, môi trường chạy và giao diện | [Backend](../backend/README.md), [Frontend](../frontend/), [Mobile](../mobile/) |
+| Bộ đọc PDF, bộ sinh dataset và cấu hình thực nghiệm | [PDF runtime](../backend/src/bidnexus/documents.py), [data/](../data/), [AI/ML](../ai/README.md) |
+| Điều kiện, liên danh, Shapley, danh mục và mô phỏng | [Mã quyết định](../backend/src/bidnexus/decision/), [Decision Engine](../decision-engine/README.md) |
 
 Dependency khóa bằng uv và npm. Docker build chỉ lấy mã runtime và hai fixture synthetic. Các phần API và data contracts bên dưới mô tả các ranh giới và hướng tích hợp tiếp.
 
@@ -136,7 +136,7 @@ Dùng JWT để xác thực, tenant từ ngữ cảnh xác thực, RBAC cho thao
 
 ## Data contracts
 
-[Models Pydantic](../backend/platform/backend/src/bidnexus/contracts/models.py) là schema trao đổi M0. Chúng chưa tạo bảng hoặc xác minh quan hệ qua database. Mọi bản ghi có `id: UUID` và `tenant_id: UUID`. UUID là tham chiếu khi cột dưới có hậu tố `_id`. Dấu `?` chỉ trường tùy chọn, `[]` chỉ danh sách có thể rỗng mặc định khi được ghi rõ.
+[Models Pydantic](../backend/src/bidnexus/contracts/models.py) là schema trao đổi M0. Chúng chưa tạo bảng hoặc xác minh quan hệ qua database. Mọi bản ghi có `id: UUID` và `tenant_id: UUID`. UUID là tham chiếu khi cột dưới có hậu tố `_id`. Dấu `?` chỉ trường tùy chọn, `[]` chỉ danh sách có thể rỗng mặc định khi được ghi rõ.
 
 ### Kiểu dùng chung và nguồn gốc
 
