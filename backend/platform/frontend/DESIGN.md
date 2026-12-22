@@ -67,6 +67,7 @@ Không thêm hiệu ứng xuất hiện lại trên mọi card khi chuyển tran
 4. **Chuyển động ở quá nhiều nơi.** Bỏ stagger card lặp và animation đổi độ rộng lưới; giữ một lần chuyển trang ngắn và chuyển trạng thái ở đúng điều khiển.
 5. **Chụp màn hình khi số đang chạy.** Chờ font tải xong và số đạt đích, chẳng hạn 205 triệu, rồi mới chụp ảnh tài liệu.
 6. **Sửa theo điểm audit mà chưa đọc nguyên nhân.** Hash route và API tính thử không lưu dữ liệu có thể bị scanner cảnh báo. Sửa lỗi có tác động thật; ghi rõ giới hạn thay vì tắt cảnh báo hàng loạt.
+7. **Self-host font nhưng vẫn bị CSP chặn.** Vite có thể nhúng font subset nhỏ thành `data:` URL, trái với `font-src 'self'`. Cấu hình `assetsInlineLimit` trong `vite.config.ts` để mọi font xuất thành file riêng, rồi kiểm cả CSS build và console trên cloud.
 
 ## 6. Quy trình dùng lại
 
