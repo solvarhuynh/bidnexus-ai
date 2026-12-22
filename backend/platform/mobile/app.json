@@ -4,6 +4,9 @@
     "slug": "bidnexus-ai",
     "version": "1.0.0",
     "userInterfaceStyle": "light",
-    "icon": "./icon.png"
+    "icon": "./icon.png",
+    "plugins": [
+      "expo-font"
+    ]
   }
 }

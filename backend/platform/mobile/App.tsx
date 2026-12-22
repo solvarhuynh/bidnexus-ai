@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import {
   AccessibilityInfo, ActivityIndicator, Animated, Image, ImageBackground,
   Pressable, ScrollView, StyleSheet, Switch, Text, View,
@@ -6,9 +6,20 @@ import {
 import { StatusBar } from 'expo-status-bar'
 import * as DocumentPicker from 'expo-document-picker'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import { useFonts } from 'expo-font'
+import * as Haptics from 'expo-haptics'
 import Svg, { Path } from 'react-native-svg'
 import { analyze, calculate, loadCatalog } from './api'
 import type { Analysis, Catalog, Result, Scenario } from './api'
+
+const ReducedMotion = createContext(true)
+const fonts = {
+  BeVietnam: require('@expo-google-fonts/be-vietnam-pro/400Regular/BeVietnamPro_400Regular.ttf'),
+  BeVietnamMedium: require('@expo-google-fonts/be-vietnam-pro/500Medium/BeVietnamPro_500Medium.ttf'),
+  BeVietnamSemibold: require('@expo-google-fonts/be-vietnam-pro/600SemiBold/BeVietnamPro_600SemiBold.ttf'),
+  Manrope: require('@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf'),
+  ManropeSemibold: require('@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf'),
+}
 
 const tabs = [
   ['Tổng quan', 'M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -24,10 +35,20 @@ function millions(value: number | null) {
 function Action({ label, onPress, secondary = false, disabled = false }: {
   label: string; onPress: () => void; secondary?: boolean; disabled?: boolean
 }) {
-  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [s.action, secondary && s.secondary, (pressed || disabled) && s.dim]}>
+  const reduced = useContext(ReducedMotion)
+  const scale = useRef(new Animated.Value(1)).current
+  function press(pressed: boolean) {
+    if (reduced) return
+    Animated.spring(scale, { toValue: pressed ? .97 : 1, damping: 18, stiffness: 350, mass: .6, useNativeDriver: true }).start()
+  }
+  return <Animated.View style={{ transform: [{ scale }] }}>
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={() => {
+      void Haptics.selectionAsync().catch(() => {})
+      onPress()
+    }} onPressIn={() => press(true)} onPressOut={() => press(false)}
+    style={[s.action, secondary && s.secondary, disabled && s.dim]}>
     <Text style={[s.buttonText, secondary && s.ink]}>{label}</Text>
-  </Pressable>
+  </Pressable></Animated.View>
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -76,6 +97,9 @@ function Workspace() {
   const [busy, setBusy] = useState(false)
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const fade = useRef(new Animated.Value(1)).current
+  const indicator = useRef(new Animated.Value(0)).current
+  const [railWidth, setRailWidth] = useState(0)
+  const reduced = useContext(ReducedMotion)
 
   async function run(task: () => Promise<void>) {
     setBusy(true)
@@ -102,14 +126,17 @@ function Workspace() {
   useEffect(start, [])
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false })
-    let active = true
-    AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
-      if (reduced || !active) return
-      fade.setValue(0)
-      Animated.timing(fade, { toValue: 1, duration: 230, useNativeDriver: true }).start()
-    })
-    return () => { active = false }
-  }, [tab, result, fade])
+    if (reduced) { fade.setValue(1); return }
+    fade.setValue(0)
+    Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true }).start()
+    return () => fade.stopAnimation()
+  }, [tab, fade, reduced])
+  useEffect(() => {
+    const target = tab * railWidth / tabs.length
+    if (reduced) { indicator.setValue(target); return }
+    Animated.spring(indicator, { toValue: target, damping: 25, stiffness: 300, mass: .8, useNativeDriver: true }).start()
+    return () => indicator.stopAnimation()
+  }, [tab, railWidth, indicator, reduced])
 
   function submit(next: Scenario) {
     void run(async () => {
@@ -138,7 +165,7 @@ function Workspace() {
       <Text style={s.name}>BidNexus AI</Text>
       <Text style={s.label}>Dữ liệu giả lập</Text>
     </View>
-    <ScrollView ref={scroll} contentContainerStyle={s.scroll}>
+    <ScrollView ref={scroll} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
       <Animated.View style={[s.stack, { opacity: fade, transform: [{
         translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }),
       }] }]}>
@@ -223,10 +250,15 @@ function Workspace() {
         </>}
       </Animated.View>
     </ScrollView>
-    <View style={s.tabs}>
+    <View style={s.tabs} onLayout={event => setRailWidth(event.nativeEvent.layout.width)}>
+      <Animated.View pointerEvents="none" style={[s.tabIndicator, { width: railWidth / tabs.length,
+        transform: [{ translateX: indicator }] }]} />
       {tabs.map(([name, path], index) => <Pressable key={name} accessibilityRole="tab"
         accessibilityState={{ selected: tab === index }} disabled={busy}
-        style={s.tab} onPress={() => { setError(''); setTab(index) }}>
+        style={s.tab} onPress={() => {
+          if (tab !== index) void Haptics.selectionAsync().catch(() => {})
+          setError(''); setTab(index)
+        }}>
         <Svg width={22} height={22} viewBox="0 0 24 24">
           <Path d={path} stroke={tab === index ? '#08674f' : '#707978'} strokeWidth={1.8}
             strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -238,36 +270,48 @@ function Workspace() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><Workspace /></SafeAreaProvider>
+  const [loaded, fontError] = useFonts(fonts)
+  const [reduced, setReduced] = useState(true)
+  useEffect(() => {
+    let active = true
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduced(value) })
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced)
+    return () => { active = false; subscription.remove() }
+  }, [])
+  return <SafeAreaProvider><ReducedMotion.Provider value={reduced}>
+    {loaded || fontError ? <Workspace /> : <View style={s.loading}><ActivityIndicator color="#247d6b" /></View>}
+  </ReducedMotion.Provider></SafeAreaProvider>
 }
 
 const s = StyleSheet.create({
-  app: { flex: 1, backgroundColor: '#f4f5f3' },
+  loading: { flex: 1, backgroundColor: '#eef2ef', alignItems: 'center', justifyContent: 'center' },
+  app: { flex: 1, backgroundColor: '#eef2ef' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 18 },
-  name: { fontSize: 18, fontWeight: '600', letterSpacing: -0.6, flex: 1 },
+  name: { fontFamily: 'ManropeSemibold', fontSize: 17, letterSpacing: -0.5, flex: 1, color: '#1d2c28' },
   logo: { width: 32, height: 32, borderRadius: 10 },
   scroll: { paddingHorizontal: 16, paddingBottom: 32 },
-  stack: { gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  title: { fontSize: 34, fontWeight: '500', letterSpacing: -1.3, color: '#171c1c' },
+  stack: { gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  title: { fontFamily: 'ManropeSemibold', fontSize: 34, lineHeight: 48, letterSpacing: -1.3, color: '#1d2c28', marginBottom: 4 },
   art: { width: '100%', height: '100%', borderRadius: 24 },
-  hero: { padding: 22, backgroundColor: '#0b302f', borderRadius: 24, overflow: 'hidden', gap: 8 },
-  amount: { fontSize: 42, fontWeight: '500', letterSpacing: -1.6, color: 'white', marginBottom: 24 },
-  white: { fontSize: 20, fontWeight: '500', color: 'white', marginTop: 4 },
-  soft: { color: '#eefbf7', fontSize: 14 },
+  hero: { padding: 24, backgroundColor: '#0b302f', borderRadius: 24, overflow: 'hidden', gap: 8, borderWidth: 1, borderColor: '#ffffff45', boxShadow: '0 6px 14px -5px #143c3450' },
+  amount: { fontFamily: 'Manrope', fontSize: 42, lineHeight: 58, letterSpacing: -1.5, color: 'white', marginBottom: 24, fontVariant: ['tabular-nums'] },
+  white: { fontFamily: 'ManropeSemibold', fontSize: 20, color: 'white', marginTop: 4 },
+  soft: { fontFamily: 'BeVietnam', color: '#eefbf7', fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 42 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  action: { minHeight: 46, minWidth: 46, justifyContent: 'center', alignItems: 'center', backgroundColor: '#152c29', borderRadius: 24 },
-  secondary: { backgroundColor: '#e3ebe7' },
+  action: { minHeight: 48, minWidth: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#183f34', borderRadius: 14, borderWidth: 1, borderColor: '#ffffff20', boxShadow: '0 3px 6px -2px #153d2338' },
+  secondary: { backgroundColor: '#f8faf8', borderColor: '#dce5df', boxShadow: '0 1px 2px #143c340a' },
   dim: { opacity: 0.45 },
-  buttonText: { color: 'white', fontSize: 16, fontWeight: '600' },
+  buttonText: { fontFamily: 'BeVietnamMedium', color: 'white', fontSize: 14 },
   ink: { color: '#17201f' },
-  card: { borderRadius: 22, padding: 18, backgroundColor: 'white', gap: 6 },
-  heading: { fontSize: 19, fontWeight: '600', letterSpacing: -0.5, marginBottom: 4 },
-  value: { color: '#17201f', fontWeight: '500', fontSize: 16 },
-  label: { fontSize: 15, color: '#56615e', lineHeight: 22, flexShrink: 1 },
-  tabs: { flexDirection: 'row', backgroundColor: 'white', paddingVertical: 8 },
+  card: { borderRadius: 20, padding: 20, backgroundColor: 'white', gap: 8, borderWidth: 1, borderColor: '#ffffff', boxShadow: '0 2px 3px #102b2005, 0 8px 20px -8px #102b2018' },
+  heading: { fontFamily: 'ManropeSemibold', fontSize: 19, lineHeight: 28, letterSpacing: -0.45, marginBottom: 4, color: '#1d2c28' },
+  value: { fontFamily: 'BeVietnamMedium', color: '#1d2c28', fontSize: 14, fontVariant: ['tabular-nums'] },
+  label: { fontFamily: 'BeVietnam', fontSize: 13, color: '#64716b', lineHeight: 22, flexShrink: 1 },
+  tabs: { position: 'relative', flexDirection: 'row', backgroundColor: 'white', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#e6ece8', boxShadow: '0 -4px 20px #102b2008' },
+  tabIndicator: { position: 'absolute', top: 6, bottom: 6, left: 0, backgroundColor: '#eaf2ec', borderRadius: 16 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, gap: 5 },
-  caption: { fontSize: 12, color: '#646f6c' },
-  chosen: { fontWeight: '600', color: '#08674f' },
-  error: { color: '#932c25', fontSize: 15 },
+  caption: { fontFamily: 'BeVietnam', fontSize: 11, color: '#646f6c' },
+  chosen: { fontFamily: 'BeVietnamMedium', fontSize: 12, color: '#08674f' },
+  error: { fontFamily: 'BeVietnam', color: '#932c25', fontSize: 14, lineHeight: 22 },
 })
