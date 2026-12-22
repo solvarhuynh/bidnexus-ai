@@ -1,78 +1,103 @@
-# BidNexus AI
+<div align="center">
+  <img src="docs/access/banner.gif" alt="BidNexus AI — VNPT AI Hackathon 2026" width="82%" />
+  <h1>BidNexus AI</h1>
+  <p>Đọc hồ sơ. Chọn đối tác. Tối ưu danh mục.</p>
+  <p>
+    <img src="https://img.shields.io/badge/VNPT_AI_Hackathon-2026-236547?style=flat-square" alt="VNPT AI Hackathon 2026" />
+    <img src="https://img.shields.io/badge/Track_1-The_Dreamer-456b5a?style=flat-square" alt="Track 1 — The Dreamer" />
+    <img src="https://img.shields.io/badge/Data-Synthetic-d6a24a?style=flat-square" alt="Synthetic demo data" />
+  </p>
+</div>
 
-BidNexus AI hỗ trợ doanh nghiệp đọc hồ sơ thầu, đánh giá năng lực, lập phương án liên danh, mô phỏng vận hành và chọn danh mục dự thầu. Dự án thuộc VNPT AI Hackathon 2026, Track 1 – The Dreamer, Đề 06 Bidding, với phạm vi đầu tiên là dịch vụ vệ sinh công nghiệp và vận hành cơ sở.
+BidNexus AI hỗ trợ nhà thầu SME quyết định **dự gói nào, liên danh với ai và có đủ nguồn lực để thực hiện có lãi hay không**. Phạm vi đầu tiên là vệ sinh công nghiệp và vận hành cơ sở, thuộc Đề 06 Bidding của VNPT AI Hackathon 2026.
 
-Prototype local có hai luồng. Hồ sơ PDF mẫu hoặc tải lên được tách trang, tra cứu và hiển thị bằng chứng. Luồng quyết định chạy trên fixture synthetic đã xác minh để đánh giá điều kiện, tìm liên danh, tính Fair Share, tối ưu danh mục và so sánh kịch bản. [Kịch bản demo](docs/DEMO.md) và [tiến độ](docs/PROGRESS.md) ghi cách thử, bằng chứng và giới hạn.
+Prototype kết nối PDF có dẫn chứng với không gian thử kịch bản kinh tế. Luồng tính quyết định hiện dùng fixture synthetic đã xác minh; điều khoản trích từ PDF mới cần người dùng xác minh trước khi tích hợp vào rule engine.
 
-## Bản đồ repository
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="Pipeline bằng chứng PDF và quyết định kinh tế của BidNexus AI" width="100%" />
+</p>
 
-Nhóm có ba vai trò kỹ thuật trong repo. Trong giai đoạn nền tảng, người khởi tạo phụ trách tích hợp cả ba module và sẽ tập trung vào AI/ML khi nhóm tiếp nhận phần việc. Kinh tế/BA phối hợp xác nhận nghiệp vụ và giả định ngoài repo.
+## Giao diện
 
-| Thư mục | Phạm vi sở hữu |
+| Tổng quan | Điều hành kịch bản |
 | --- | --- |
-| [AI/ML](backend/ai-ml/README.md) | Người khởi tạo. Dữ liệu, OCR, phân loại, truy xuất, trích xuất và đánh giá mô hình. |
-| [Optimization](backend/optimization/README.md) | Vai trò Optimization/AI. Rule engine, liên danh, Fair Share, solver và mô phỏng. |
-| [Full-stack](backend/full-stack/README.md) | Vai trò Full-stack. FastAPI, React, tích hợp đầu cuối, phân quyền, audit và xuất báo cáo theo milestone. |
+| ![Tổng quan danh mục và nguồn lực](docs/assets/overview.png) | ![So sánh danh mục cơ sở và kịch bản](docs/assets/scenario.png) |
 
-`docs/` giữ tài liệu kiến trúc, hợp đồng và lộ trình. `data/` giữ fixture demo dùng chung. Compose, cấu hình môi trường mẫu, Makefile và CI đặt ở cấp repo để cả nhóm có cùng điểm chạy và kiểm tra.
+## Các ca demo
 
-## Khởi động với Docker Compose
+| Thao tác | Kết quả tính từ thuật toán |
+| --- | --- |
+| A/B/C, giới hạn 12 người | Chọn **B+C**, lãi **205 triệu VND**, dùng 10 người. |
+| Tăng chi phí B thêm 70 triệu VND | Chọn **A+C**, lãi **160 triệu VND**, dùng 12 người. |
+| Ép chọn A+B | **INFEASIBLE**: cần 14 người, có 12. |
+| Gói D cần 15 người và hợp đồng tương tự | XY và XZ đạt; YZ thiếu hợp đồng tương tự. Y rút thì kiểm tra lại XZ. |
+| Fair Share trên X/Y/Z, rồi trên XY | Shapley lần lượt **60/15/15** và **45/45 triệu VND**. |
 
-Cài và chạy Docker với Compose v2 trở lên. Từ thư mục repo trên PowerShell, tạo cấu hình local nếu chưa có.
+Lợi nhuận là doanh thu trừ chi phí theo giả định trúng và thực hiện các gói đã chọn. Các số trên là ca kiểm thử synthetic, chưa phải kết quả vận hành hay đánh giá mô hình trên dữ liệu thật.
+
+## Kiến trúc
+
+1. **Document Intelligence:** kiểm PDF, hash, tách trang và đoạn; tra cứu từ khóa với trích dẫn trang. Gợi ý giữ trạng thái `UNVERIFIED`; bản scan được đánh dấu cần OCR.
+2. **Eligibility & Consortium:** đối chiếu bằng chứng, phạm vi điều kiện, consent và lịch; giữ `PASS`, `FAIL`, `UNKNOWN`. Tìm tổ hợp có doanh nghiệp chủ trì.
+3. **Economic Decision:** OR-Tools CP-SAT chọn danh mục dưới ràng buộc cứng; Shapley tính Fair Share trên đúng nhóm thành viên; mô phỏng chi phí và công suất theo seed.
+4. **Workspace:** React gọi FastAPI thật, so sánh trước/sau, hiển thị lý do, lịch sử trong phiên và bản xem báo cáo. Thay giả định kinh tế không chạy lại bước xử lý tài liệu.
+
+FastAPI chạy modular monolith; PostgreSQL hiện phục vụ readiness, chưa lưu nghiệp vụ. PhoBERT, Hybrid RAG, SmartReader/SmartBot, xác thực, phê duyệt và xuất DOCX/XLSX chờ dataset hoặc milestone tiếp theo. Xem [trạng thái và bằng chứng](docs/PROGRESS.md).
+
+## Bố cục repository
+
+```text
+backend/
+├── intelligence/       # AI/ML: dữ liệu, OCR, extraction, evaluation
+├── decision-engine/    # Eligibility, consortium, Fair Share, optimization
+└── platform/           # FastAPI runtime, React, API và tích hợp
+    ├── backend/
+    └── frontend/
+data/                   # Fixture và generator synthetic
+deploy/                # Modal web deployment
+docs/                  # 3 tài liệu chính và tài nguyên hình ảnh
+```
+
+Ba module là ranh giới sở hữu trong cùng repo. Thuật toán hiện chạy trong package `bidnexus` của Platform để giữ một điểm khởi động và kiểm thử.
+
+## Chạy local
+
+Với Docker Compose v2:
 
 ```powershell
 Copy-Item .env.example .env
-notepad .env
-```
-
-Điền `POSTGRES_PASSWORD` riêng cho máy. Các giá trị còn lại có mặc định local. Cổng frontend lấy từ `APP_PORT`, mặc định 8080. Cổng backend là 8000. PostgreSQL chỉ mở trong mạng Compose.
-
-```powershell
+# Điền POSTGRES_PASSWORD riêng trong .env.
 docker compose up --build --wait
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/ready
 ```
 
-- Giao diện tại `http://127.0.0.1:8080`, gọi FastAPI qua Nginx cùng origin. Mở **Điều hành kịch bản** để thử tăng chi phí gói B hoặc cho đối tác Y rút. Chỉ dùng PDF synthetic hoặc tài liệu thử nghiệm phi nhạy cảm cho bản local.
-- OpenAPI tại `http://127.0.0.1:8000/docs`. `/health` trả `200` khi FastAPI chạy. `/ready` trả `200` sau `SELECT 1` hoặc `503` khi chưa cấu hình hay PostgreSQL không sẵn sàng.
-- Dừng bằng `docker compose down`. Docker giữ volume PostgreSQL giữa các lần chạy. Khi dùng volume đã khởi tạo, giữ cấu hình DB tương ứng hoặc đổi mật khẩu trong DB cùng lúc với `.env`.
+Mở **http://127.0.0.1:8080**. API docs ở **http://127.0.0.1:8000/docs**. Dùng PDF mẫu và mở **Điều hành kịch bản** để thử các ca phía trên. Chỉ dùng tài liệu thử nghiệm phi nhạy cảm trong bản demo.
 
-## Phát triển và kiểm tra local
+Phát triển trực tiếp với Python 3.11 + uv và Node.js 22 LTS / 24 LTS; lệnh kiểm tra và cấu hình tại [DEVELOPMENT.md](docs/DEVELOPMENT.md#chạy-local).
 
-Cài uv, Python 3.11 và Node.js 22.13+ trong dòng 22 LTS hoặc Node.js 24 LTS. Dùng hai terminal từ thư mục repo.
+## Triển khai Modal
+
+Từ root repo, sau khi đăng nhập tài khoản Modal:
 
 ```powershell
-Set-Location backend/full-stack/backend
-uv python install 3.11
-uv sync --locked
-uv run --locked python -m uvicorn bidnexus.main:app --reload
+python -m pip install modal
+modal setup
+modal deploy deploy/modal_app.py
 ```
 
-Backend chạy được ở chế độ chỉ kiểm liveness khi chưa khai báo DB. Với PostgreSQL chạy ngoài Compose và `.env` trỏ đến đúng host/port, dùng `uv run --locked --env-file ../../../.env python -m uvicorn bidnexus.main:app --reload` từ thư mục backend.
+CLI trả URL web. Chạy lại lệnh deploy để cập nhật sau khi kiểm tra local. Web chạy CPU; fine-tuning và checkpoint trên Volume sẽ được cấu hình riêng khi có dataset. Xem [runbook Modal](docs/DEVELOPMENT.md#triển-khai-modal).
 
-```powershell
-Set-Location backend/full-stack/frontend
-npm ci
-npm run dev
-```
+## Nhóm và tài liệu
 
-Mở URL Vite in ra, mặc định `http://127.0.0.1:5173`. Proxy Vite mặc định gọi backend tại `127.0.0.1:8000`. Có thể chạy Vite với backend Compose trên cùng cổng bằng cách bỏ bước Uvicorn. Dùng `BIDNEXUS_BACKEND_URL` trong môi trường của Vite nếu backend có địa chỉ khác.
+| Vai trò | Module |
+| --- | --- |
+| Người khởi tạo · AI/ML, tích hợp nền tảng giai đoạn đầu | [Intelligence](backend/intelligence/README.md) |
+| Optimization/AI | [Decision Engine](backend/decision-engine/README.md) |
+| Full-stack | [Platform](backend/platform/README.md) |
+| Kinh tế/BA · xác nhận nghiệp vụ và giả định | Phối hợp ngoài repo |
 
-```powershell
-Push-Location backend/full-stack/backend
-uv run --locked ruff check .
-uv run --locked python -m pytest
-Pop-Location
-Push-Location backend/full-stack/frontend
-npm run lint
-npm run typecheck
-npm run build
-Pop-Location
-```
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md): các luồng, API, data contracts và quyết định kiến trúc.
+- [DEVELOPMENT.md](docs/DEVELOPMENT.md): chạy, deploy, dữ liệu, đánh giá và bảo mật.
+- [PROGRESS.md](docs/PROGRESS.md): trạng thái thực tế, nghiệm thu, phạm vi và lộ trình.
+- [AGENTS.md](AGENTS.md): quy trình làm việc và quyền sở hữu.
 
-## Tài liệu
-
-- [AGENTS.md](AGENTS.md) và [ROADMAP.md](docs/ROADMAP.md) cho quy trình và thứ tự phát triển.
-- [PRODUCT.md](docs/PRODUCT.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [API.md](docs/API.md), [DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md) cho phạm vi, ranh giới và hợp đồng.
-- [DATASET.md](docs/DATASET.md), [AI_EVALUATION.md](docs/AI_EVALUATION.md), [OPTIMIZATION.md](backend/optimization/OPTIMIZATION.md) cho dữ liệu, đánh giá và thuật toán.
-- [SECURITY.md](docs/SECURITY.md) và [DEMO.md](docs/DEMO.md) cho kiểm soát và ca nghiệm thu.
+Mã nguồn theo [LICENSE](LICENSE); HSMT, API và model weights có điều kiện sử dụng riêng.
