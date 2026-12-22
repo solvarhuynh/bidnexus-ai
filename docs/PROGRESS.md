@@ -126,3 +126,20 @@ Trên Modal, đã thử 8 màn hình ở 390, 820 và 1280 px, không tràn ngan
 App Expo SDK 58 có bốn tab dùng API demo, font tương ứng với web, bóng nhẹ, nền tab trượt, phản hồi nhấn và haptics. Đã kiểm tra TypeScript, Expo Doctor 20/20 và bundle Android/iOS. Bản xem trước React Native Web gọi API Modal qua cùng origin, tăng chi phí B được 160 triệu, đặt lại 205 triệu, Y rút còn XZ và đọc PDF mẫu hai trang, không có JavaScript `pageerror` trong lần thử. Kiểm chứng render, tốc độ animation và haptics trên điện thoại thật còn chờ.
 
 `npm audit` của app còn 16 cảnh báo dependency bắc cầu (5 moderate, 11 high), gồm chuỗi Expo tooling → plist/minimatch và react-native-svg → css-what. `npm audit fix` tương thích chưa giải quyết hết. Đề xuất `--force` đổi major Expo/SVG nên chưa áp dụng trong đợt chỉnh UI. Cần theo dõi bản vá tương thích trước khi phát hành app production. Kết quả audit frontend bằng 0 không bao gồm app mobile.
+
+## Liquid Glass và chuyển động web · 22/12/2026
+
+Runtime mới trên [Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run) khớp nguồn `26aab2d`: entry `index-pBtR4sqv.js`, CSS `index-CzdLJCtK.css`. Sidebar và điều khiển nổi dùng kính CSS, viền sáng và bóng nhiều lớp; khối lợi nhuận dùng giọt nước SVG nguyên bản có chuyển động theo chuột. Giữ nền đặc cho nội dung dữ liệu. Bổ sung trả focus khi đóng menu bằng Escape và sửa cấu trúc nhãn slider. Ảnh trang trí web cũ đã được bỏ; app Expo giữ tài nguyên và giao diện riêng.
+
+[DESIGN.md](../backend/platform/frontend/DESIGN.md) ghi nguồn tham khảo, các skill đã áp dụng, cấu hình font/vật liệu/motion, lỗi đã gặp và quy trình dùng lại. Đã cài `improve-animations`, `apple-design`, `improve-react` và Frontend Design của Anthropic với alias riêng; dùng UI Skills `baseline-ui` và `fixing-motion-performance`. Đợt này không dùng Figma MCP hay sinh ảnh AI.
+
+| Kiểm tra | Bằng chứng bản Liquid Glass |
+| --- | --- |
+| Frontend local và cloud | Lint, typecheck, build qua local; Modal build bằng Node 22 qua. Entry JS 437,59 kB (gzip 135,75 kB), chunk Motion tải riêng 116,47 kB (gzip 41,04 kB). Tách entry không đồng nghĩa giảm tương ứng tổng JavaScript. Còn hai cảnh báo annotation từ dependency Zod. |
+| React Doctor 0.9.23 | Quét toàn bộ 16 tệp nguồn/cấu hình, gồm file kính mới: 0 lỗi, 20 cảnh báo, 74/100; trước sửa là 26 cảnh báo, 69/100. Còn cảnh báo độ phức tạp App/Documents và utility export, cùng các gợi ý hash anchor, lookup fixture nhỏ, table header trùng, mutation tính thử không lưu dữ liệu và kiểm HTTP status bằng mảng. Chưa xem điểm này là đạt chất lượng production. |
+| Modal HTTP smoke | Qua HTML/CSP, health, B+C 205 triệu, A+C 160 triệu khi B tăng 70 triệu, ép A+B không khả thi, Y rút còn XZ, PDF mẫu hai trang và origin ngoài bị từ chối. |
+| Playwright trên cloud | Thử form thật cho cả bốn ca và đặt lại; kiểm giải thích cần 14/có 12, liên danh X+Z, slider nhân sự bằng bàn phím và PDF mẫu chuyển sang trang 2. Tám màn hình × 390/820/1440 px không tràn ngang, không có JavaScript `pageerror` trong lần kiểm. |
+| Tương tác và tùy chọn | Menu mobile đóng bằng Escape trả focus về nút mở; chọn trang đóng menu. Đổi tab liên tục giữ đúng trạng thái cuối. Giọt nước nhận pointer và về tâm khi rời. Giảm chuyển động + tăng tương phản sau reload: số đích 205, giọt nước đứng yên, sidebar nền trắng và không backdrop blur. |
+| Ảnh và tài liệu | Ảnh tổng quan và stress scenario trong README chụp lại từ bản cloud có asset khớp build, chờ số đạt đích trước khi chụp. Các liên kết local trong tài liệu thiết kế/Platform/Development đều tồn tại; `docs/` giữ ba file Markdown chính. |
+
+Kính web là mô phỏng CSS/SVG, chưa có khúc xạ nền native của Apple. Chưa đo frame rate trên thiết bị yếu hoặc kiểm trực tiếp tùy chọn giảm trong suốt của hệ điều hành; đã kiểm fallback tăng tương phản dùng chung CSS. Phiên bản Motion hiện tại đọc tùy chọn giảm chuyển động lúc khởi tạo, cần reload sau khi đổi tùy chọn. `/ready` trên Modal vẫn trả 503 do chưa cấu hình PostgreSQL; đây là trạng thái đã biết của public synthetic demo. Backend, model và milestone dữ liệu không đổi trong đợt này.

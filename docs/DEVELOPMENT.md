@@ -142,15 +142,6 @@ Giữ quy tắc theo HSMT, tư cách và pháp luật được chuyên gia xác 
 
 ## Thiết kế và nguồn tham khảo
 
-Giao diện tham khảo [Refero Styles](https://styles.refero.design/), đặc biệt cách tạo điểm nhấn và phân cấp của [Origin Financial](https://styles.refero.design/style/c60f05ff-2420-4a24-92db-80c4b6a74683), cùng video người dùng cung cấp. Dùng skill `frontend-design` và `interface-design` để chốt bố cục, kiểu chữ, khoảng cách và kiểm lại bằng ảnh chụp trình duyệt. [Baseline UI](https://www.ui-skills.com/skills/ibelick/baseline-ui) và [Better UI](https://www.ui-skills.com/skills/jakubkrehel/better-ui) hướng dẫn nhãn điều khiển, focus, bóng nhiều lớp, hover và chuyển động có mục đích. Skill là hướng dẫn làm việc, còn giao diện được triển khai bằng component và CSS trong repo. Refero là nguồn tham chiếu thị giác. SVG pipeline là bản vẽ gốc theo phong cách Excalidraw, bám theo code đang chạy.
+Đọc [kinh nghiệm thiết kế web](../backend/platform/frontend/DESIGN.md) trước khi sửa giao diện. Tài liệu ghi nguồn tham khảo, vai trò từng skill, font, token, cách làm kính/giọt nước, motion, lỗi đã gặp và quy trình kiểm browser. Web dùng Be Vietnam Pro cho nội dung, Manrope cho tiêu đề; sidebar và điều khiển nổi mô phỏng Liquid Glass bằng CSS, giọt nước là SVG gốc. Số liệu và biểu đồ lấy từ API.
 
-| Thành phần | Lựa chọn và cách áp dụng |
-| --- | --- |
-| Chữ | Be Vietnam Pro 400/500/600 cho nội dung tiếng Việt; Manrope cho tiêu đề và số liệu. Web self-host font qua Fontsource; app nạp năm weight cần dùng qua Expo Font. Web dùng cỡ nền 15 px, line-height 1,6 và số tabular để số liệu dễ so sánh. |
-| Màu và khối | Nền `#eef2ef`, chữ `#1d2c28`, nút `#183f34`, điểm nhấn `#247d6b`. Card radius 20 px, nút 10–12 px. Hai token `--shadow-card` và `--shadow-raised` kết hợp bóng sát cạnh với bóng rộng, nhẹ. |
-| Ảnh | `tide.webp` trên web và `tide.jpg` trên app là ảnh trang trí trừu tượng cho khối lợi nhuận. Số liệu, biểu đồ và điều khiển là thành phần thật, đọc từ API. Ảnh chụp trong README dùng để minh họa bản đang chạy. |
-| Motion web | `motion/react`: tab và menu dùng shared layout spring 420/34; biểu đồ chuyển bằng `scaleY`; số liệu dùng spring 125/25. Chuyển trang fade 180 ms; lần mở tổng quan xuất hiện theo nhịp 55–150 ms. Khối lợi nhuận có ánh sáng theo chuột và dịch ảnh tối đa 5 px. |
-| Motion app | React Native `Animated` cho nền tab trượt, chuyển trang 240 ms và nút co nhẹ khi nhấn; Expo Haptics phản hồi lựa chọn. Giữ vị trí cuộn khi tính lại kết quả. |
-| Khả năng sử dụng | Nhãn native, trạng thái nhấn/chờ/lỗi, tooltip biểu đồ khi focus, vùng chạm tối thiểu 44 px trên web mobile. Tôn trọng cài đặt giảm chuyển động; số đọc bởi screen reader là giá trị đích thay vì từng khung animation. |
-
-Khi chỉnh tiếp, chọn một tham chiếu cụ thể, xác định phần muốn học, chốt font/màu/khoảng cách rồi mới thêm chuyển động. Kiểm bằng nội dung và thao tác thật ở desktop/mobile. Kiểm cả trạng thái chưa có kết quả, đang tính và không khả thi. Giấy phép font web được phân phối tại `/font-licenses.txt`.
+App Expo dùng React Native `Animated`, Expo Haptics và ảnh `tide.jpg` riêng. Thay đổi web không tự thay đổi vật liệu native. SVG pipeline trong README là bản vẽ gốc theo phong cách Excalidraw, phản ánh luồng đang triển khai. Bằng chứng và giới hạn kiểm thử của từng bản nằm trong [PROGRESS.md](PROGRESS.md).
