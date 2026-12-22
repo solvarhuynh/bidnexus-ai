@@ -6,4 +6,4 @@
 
 Từ root của repository, chạy `python data/generate_synthetic.py` để tái tạo file hoặc truyền `--seed` và `--output` để sinh bộ riêng.
 
-`raw/`, `interim/`, `processed/`, `annotations/` và `manifests/` là các vùng dữ liệu cục bộ được tạo khi cần. Chỉ đưa fixture nhỏ được phép chia sẻ vào Git. Xem [kế hoạch dữ liệu](../docs/DATASET.md).
+`raw/`, `interim/`, `processed/`, `annotations/` và `manifests/` là các vùng dữ liệu cục bộ được tạo khi cần. Chỉ đưa fixture nhỏ được phép chia sẻ vào Git. Xem [kế hoạch dữ liệu](../docs/DEVELOPMENT.md#dữ-liệu-và-quyền-sử-dụng).
