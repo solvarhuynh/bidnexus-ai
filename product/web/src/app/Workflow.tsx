@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
   addEvidence, addSample, calculateScenario, completeReview, decideScenario, exportUrl,
   listScenarios, listTenders, openWorkspace, pdfUrl, readScenario, readTender, scenarioHistory,
@@ -10,7 +10,9 @@ import type {
   Allocation, Alternative, CompanyPlan, DecisionInput, Requirement, RuleFields, ScenarioVersion,
   TenderDetail, TenderPlan, TenderSummary, WhatIf,
 } from '../lib/workflow'
-import { Failure, formatBps, formatDate, formatMoney, formatNumber, LoadingState, Panel, StatusBadge } from './ui'
+import { GlassSurface } from './glass'
+import { NavIcon } from './NavIcon'
+import { Failure, FileDrop, formatBps, formatDate, formatDay, formatMoney, formatNumber, LoadingState, Panel, StatusBadge } from './ui'
 
 const categories: Record<RuleFields['requirement_type'], { label: string; unit: string | null }> = {
   personnel: { label: 'Nhân sự', unit: 'person' },
@@ -33,6 +35,15 @@ const units: Record<string, string> = {
   person: 'người', equipment_unit: 'thiết bị', contract: 'hợp đồng', certificate: 'chứng chỉ',
   hour: 'giờ', week: 'tuần', vnd: '₫',
 }
+const operators = { gte: 'ít nhất', eq: 'bằng', lte: 'tối đa' } as const
+
+function ruleSentence(item: RuleFields) {
+  if (item.threshold === null || item.operator === null) return 'chưa có ngưỡng'
+  const amount = item.unit === 'vnd' ? formatMoney(item.threshold) :
+    formatNumber(item.threshold) + (item.unit ? ' ' + (units[item.unit] ?? item.unit) : '')
+  return operators[item.operator] + ' ' + amount
+}
+
 const tenderKey = (id: string) => ['workspace-tender', id]
 const versionKey = (ref: Pick<ScenarioVersion, 'scenario_id' | 'version'>) =>
   ['workspace-version', ref.scenario_id, ref.version]
@@ -44,17 +55,20 @@ function WorkflowStatus({ status }: { status: string }) {
   return <span className={'badge badge-' + tone} title={status}>{labels[status]}</span>
 }
 
-function NumberInput({ label, value, onChange, min = 0, max, step = 1 }: {
+function NumberInput({ label, value, onChange, min = 0, max, step = 1, hideLabel = false }: {
   label: string
   value: number | null
   onChange: (next: number | null) => void
   min?: number
   max?: number
   step?: number
+  hideLabel?: boolean
 }) {
-  return <label className="field">{label}
+  const readable = label.includes('₫') && value !== null && Math.abs(value) >= 1_000_000
+  return <label className="field"><span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
     <input type="number" min={min} max={max} step={step} value={value ?? ''}
       onChange={event => onChange(Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : null)} />
+    {readable && <small className="field-hint" aria-hidden="true">{formatMoney(value)}</small>}
   </label>
 }
 
@@ -72,18 +86,19 @@ function UploadForm({ upload, selected, pending }: {
     }
   }
   return <form className="document-form" onSubmit={submit}>
+    <FileDrop label={selected ? 'PDF phiên bản mới' : 'Hồ sơ mời thầu (PDF)'} name="file" required disabled={pending} />
     {!selected && <label className="field">Tên gói thầu<input name="title" maxLength={160} /></label>}
-    <label className="field">Tệp PDF<input name="file" type="file" accept="application/pdf,.pdf" required /></label>
     <label className="check-field"><input type="checkbox" name="synthetic" defaultChecked={selected?.synthetic} /> Hồ sơ giả lập</label>
     <div><button type="submit" disabled={pending}>{selected ? 'Tải phiên bản mới' : 'Nhập hồ sơ'}</button></div>
   </form>
 }
 
-function RequirementEditor({ item, tender, save, pending }: {
+function RequirementEditor({ item, tender, save, pending, defaultOpen }: {
   item: Requirement
   tender: TenderDetail
   save: (fields: RuleFields, status: 'VERIFIED' | 'REJECTED') => void
   pending: boolean
+  defaultOpen: boolean
 }) {
   const [fields, setFields] = useState<RuleFields>({
     requirement_type: item.requirement_type, unit: item.unit, operator: item.operator,
@@ -94,8 +109,9 @@ function RequirementEditor({ item, tender, save, pending }: {
     event.preventDefault()
     save(fields, 'VERIFIED')
   }
-  return <details className="workflow-disclosure">
-    <summary><span>{categories[item.requirement_type].label} <small>Trang {item.page_number}</small></span>
+  return <details className="workflow-disclosure requirement" open={defaultOpen || undefined}>
+    <summary><span className="page-tab">Trang {item.page_number}</span>
+      <span className="requirement-name">{categories[item.requirement_type].label} <small>{ruleSentence(item)}</small></span>
       <WorkflowStatus status={item.verification_status} /></summary>
     <blockquote>{item.evidence_text}</blockquote>
     <details className="workflow-source">
@@ -207,33 +223,48 @@ function TenderWorkspace({ tenders, actor, onPlan }: {
     if (actor.trim()) work.mutate(action)
   }
 
+  const importForms = <>
+    <UploadForm key={tenders.length} upload={upload} pending={work.isPending} />
+    <form className="workflow-sample" onSubmit={e => {
+      e.preventDefault()
+      if (sampleStaff !== null) work.mutate(() => addSample(sampleStaff))
+    }}>
+      <div><h3>Chưa có hồ sơ?</h3><p className="muted">Dùng PDF giả lập để đi thử cả quy trình.</p></div>
+      <NumberInput label="Ngưỡng nhân sự của hồ sơ mẫu" value={sampleStaff} onChange={setSampleStaff} min={1} max={50} />
+      <button type="submit" className="secondary" disabled={work.isPending || sampleStaff === null}>Thêm hồ sơ mẫu</button>
+    </form>
+  </>
+
+  if (tenders.length === 0) return <div className="stack" aria-busy={work.isPending}>
+    {work.isError && <Failure message={work.error.message} />}
+    <Panel title="Bắt đầu từ hồ sơ mời thầu" className="workflow-start">{importForms}</Panel>
+  </div>
+
+  const settled = current?.requirements.filter(item => item.verification_status !== 'UNVERIFIED').length ?? 0
+  const nextRequirement = current?.requirements.find(item => item.verification_status === 'UNVERIFIED')?.requirement_id
+
   return <div className="workflow-split">
     <div className="stack">
-      <Panel title="Nhập hồ sơ">
-        <UploadForm upload={upload} pending={work.isPending} />
-        <form className="panel-body workflow-sample" onSubmit={e => {
-          e.preventDefault()
-          if (sampleStaff !== null) work.mutate(() => addSample(sampleStaff))
-        }}>
-          <NumberInput label="Ngưỡng nhân sự của hồ sơ mẫu" value={sampleStaff} onChange={setSampleStaff} min={1} max={50} />
-          <button type="submit" className="secondary" disabled={work.isPending || sampleStaff === null}>Thêm hồ sơ mẫu</button>
-        </form>
-      </Panel>
-      <Panel title="Danh sách hồ sơ" action={<label className="check-field">
+      <Panel title="Hồ sơ" action={<label className="check-field">
         <input type="checkbox" checked={readyOnly} onChange={e => setReadyOnly(e.target.checked)} /> Đã xác minh
       </label>}>
-        {tenders.length === 0 ? <p className="panel-note">Tải PDF hoặc thêm hồ sơ mẫu để bắt đầu.</p> :
-          <ul className="workflow-tenders">
+        <ul className="workflow-tenders">
           {tenders.filter(tender => !readyOnly || tender.status === 'READY_FOR_EVALUATION').map(tender => <li key={tender.id}>
-              <button className="workflow-tender" type="button" aria-pressed={tender.id === selectedId} disabled={work.isPending}
-                onClick={() => { work.reset(); setSelected(tender.id) }}>
-                <strong>{tender.title}</strong>
-                <small>{tender.synthetic ? 'Giả lập · ' : ''}v{tender.document_version} · {tender.verified_count}/{tender.mandatory_count} bắt buộc đã xác minh</small>
-                <WorkflowStatus status={tender.status} />
-              </button>
-            </li>)}
-          </ul>}
+            <button className="workflow-tender" type="button" aria-pressed={tender.id === selectedId} disabled={work.isPending}
+              onClick={() => { work.reset(); setSelected(tender.id) }}>
+              <strong>{tender.title}</strong>
+              <small>{tender.synthetic ? 'Giả lập, ' : ''}PDF v{tender.document_version}. {tender.verified_count}/{tender.mandatory_count} bắt buộc đã xác minh</small>
+              <WorkflowStatus status={tender.status} />
+            </button>
+          </li>)}
+        </ul>
+        {readyOnly && !tenders.some(tender => tender.status === 'READY_FOR_EVALUATION') &&
+          <p className="panel-note">Chưa có hồ sơ nào xác minh xong.</p>}
       </Panel>
+      <details className="panel workflow-import">
+        <summary><h2>Thêm hồ sơ</h2></summary>
+        {importForms}
+      </details>
     </div>
     <div className="stack" aria-busy={work.isPending}>
       {work.isError && <Failure message={work.error.message} retry={() => {
@@ -247,12 +278,20 @@ function TenderWorkspace({ tenders, actor, onPlan }: {
           Tải PDF v{current.document_version}
         </a>}>
         <div className="stack panel-body">
-          <div className="workflow-actions"><WorkflowStatus status={current.status} />
-            <span className="muted">{current.missing_count} điều khoản chờ xác minh</span></div>
+          <div className="verify-progress">
+            <div className="workflow-actions"><WorkflowStatus status={current.status} />
+              <span>{current.missing_count > 0 ? 'Còn ' + current.missing_count + ' điều khoản chờ xác minh' :
+                current.review_complete ? 'Đã rà đủ điều khoản' : 'Không còn điều khoản chờ. Xác nhận đã rà đủ để lập phương án.'}</span></div>
+            {current.requirements.length > 0 && <div className="verify-track" role="img"
+              aria-label={'Đã xử lý ' + settled + '/' + current.requirements.length + ' điều khoản'}>
+              {current.requirements.map(item => <i key={item.requirement_id} data-status={item.verification_status} />)}
+            </div>}
+          </div>
+          {!actor.trim() && <p className="notice">Nhập tên ở ô Người thao tác để xác minh và lưu kết quả.</p>}
           {current.needs_ocr && <p className="notice" role="status">Có trang cần OCR. Hãy tải bản PDF có lớp văn bản để tiếp tục.</p>}
           <div>
             {current.requirements.map(item => <RequirementEditor key={item.requirement_id + '-' + item.requirement_version}
-              item={item} tender={current} pending={work.isPending || !actor.trim()}
+              item={item} tender={current} defaultOpen={item.requirement_id === nextRequirement} pending={work.isPending || !actor.trim()}
               save={(fields, status) => requireActor(() => verifyRequirement(current, item.requirement_id, actor.trim(), fields, status))} />)}
             {current.requirements.length === 0 && <p className="muted">Chưa trích xuất được điều khoản. Đọc văn bản và bổ sung từ trang nguồn.</p>}
           </div>
@@ -262,14 +301,13 @@ function TenderWorkspace({ tenders, actor, onPlan }: {
             <summary>Tải phiên bản PDF mới</summary>
             <UploadForm selected={current} upload={upload} pending={work.isPending} />
           </details>
-          <div className="workflow-actions">
+          <div className="workflow-actions panel-foot">
             <button type="button" className="secondary" disabled={work.isPending || current.review_complete || current.needs_ocr ||
               current.verified_count === 0 || current.missing_count > 0 || !actor.trim()}
               onClick={() => requireActor(() => completeReview(current, actor.trim()))}>Xác nhận đã rà đủ điều khoản</button>
             <button type="button" disabled={!current.review_complete || work.isPending}
               onClick={() => onPlan(current.id)}>Lập phương án</button>
           </div>
-          {!actor.trim() && <p className="muted">Nhập tên người thao tác để xác minh và lưu kết quả.</p>}
         </div>
       </Panel>}
     </div>
@@ -379,10 +417,10 @@ function CompanyEditor({ company, weeks, anchorId, withdrawn, onChange, withdraw
           <thead><tr><th scope="col">Tuần bắt đầu</th><th scope="col">Nhân sự</th><th scope="col">Thiết bị</th></tr></thead>
           <tbody>{weeks.map(week => {
             const values = company.weeks.find(item => item.week === week)
-            return <tr key={week}><th scope="row">{week}</th><td>
-              <NumberInput label={'Tổng người · ' + week} value={values?.staff ?? null} onChange={value => changeWeek(week, 'staff', value)} />
+            return <tr key={week}><th scope="row">{formatDay(week)}</th><td>
+              <NumberInput hideLabel label={'Tổng người, tuần ' + formatDay(week)} value={values?.staff ?? null} onChange={value => changeWeek(week, 'staff', value)} />
             </td><td>
-              <NumberInput label={'Tổng thiết bị · ' + week} value={values?.equipment ?? null} onChange={value => changeWeek(week, 'equipment', value)} />
+              <NumberInput hideLabel label={'Tổng thiết bị, tuần ' + formatDay(week)} value={values?.equipment ?? null} onChange={value => changeWeek(week, 'equipment', value)} />
             </td></tr>
           })}</tbody>
         </table>
@@ -395,7 +433,7 @@ function CompanyEditor({ company, weeks, anchorId, withdrawn, onChange, withdraw
             onChange={e => changeCommitment(index, { contract_id: e.target.value })} /></label>
           <label className="field">Tuần phân bổ<select value={item.week}
             onChange={e => changeCommitment(index, { week: e.target.value })}>
-            {capacityWeeks.map(week => <option key={week} value={week}>{week}</option>)}
+            {capacityWeeks.map(week => <option key={week} value={week}>{formatDay(week)}</option>)}
           </select></label>
           <NumberInput label="Người đã phân bổ" value={item.staff} onChange={value => changeCommitment(index, { staff: value ?? 0 })} />
           <NumberInput label="Thiết bị đã phân bổ" value={item.equipment}
@@ -525,7 +563,7 @@ function ConsortiumEditor({ plan, partnerIds, anchorId, update }: {
   </details>
 }
 
-function PlanWorkspace({ input, tenders, assumptions, save, setInput, setAssumptions, pending, canSave }: {
+function PlanWorkspace({ input, tenders, assumptions, save, setInput, setAssumptions, pending, canSave, error }: {
   input: DecisionInput
   tenders: TenderSummary[]
   assumptions: WhatIf[]
@@ -534,6 +572,7 @@ function PlanWorkspace({ input, tenders, assumptions, save, setInput, setAssumpt
   setAssumptions: (items: WhatIf[]) => void
   pending: boolean
   canSave: boolean
+  error: string | null
 }) {
   const [picker, setPicker] = useState('')
   const available = tenders.filter(tender => !input.tenders.some(plan => plan.tender_id === tender.id))
@@ -660,9 +699,17 @@ function PlanWorkspace({ input, tenders, assumptions, save, setInput, setAssumpt
         </div>
       </Panel>
     </fieldset>
-    <div><button type="submit" disabled={pending || !canSave || input.tenders.length === 0}>
-      {pending ? 'Đang tính kịch bản…' : 'Tính danh mục'}
-    </button></div>
+    {error && <Failure message={error} />}
+    <div className="dock">
+      <GlassSurface />
+      <p><strong>{input.tenders.length} gói, {input.companies.length} doanh nghiệp</strong>
+        <span>{input.tenders.length === 0 ? 'Thêm ít nhất một gói để tính.' :
+          !canSave ? 'Nhập tên người thao tác để lưu phiên bản.' :
+          weeks.length + ' tuần thực hiện, bắt đầu ' + formatDay(weeks[0] ?? '')}</span></p>
+      <button type="submit" disabled={pending || !canSave || input.tenders.length === 0}>
+        {pending ? 'Đang tính kịch bản…' : 'Tính danh mục'}
+      </button>
+    </div>
   </form>
 }
 
@@ -703,7 +750,7 @@ function AlternativeResult({ alt, selected, source, assumptions }: {
 }) {
   const risk = alt.cost_risk
   return <article className="workflow-inset stack">
-    <div className="workflow-actions"><h3>{alt.member_ids.length === 1 ? 'Dự độc lập · ' : 'Liên danh · '}
+    <div className="workflow-actions"><h3>{alt.member_ids.length === 1 ? 'Dự độc lập: ' : 'Liên danh: '}
       {alt.member_ids.join(' + ')}</h3>
       <WorkflowStatus status={alt.eligibility} />{selected && <span className="badge badge-good">Đã chọn</span>}</div>
     {alt.reasons.length > 0 && <ul className="workflow-reasons">
@@ -712,7 +759,7 @@ function AlternativeResult({ alt, selected, source, assumptions }: {
     {alt.warnings.length > 0 && <p className="notice">
       {alt.warnings.map(code => reasons[code] ?? code).join(' · ')}
     </p>}
-    <dl className="metrics">
+    <dl className="figures">
       <div><dt>Doanh thu nội bộ</dt><dd>{formatMoney(alt.revenue_vnd)}</dd></div>
       <div><dt>Chi phí nội bộ</dt><dd>{formatMoney(alt.cost_vnd)}</dd></div>
       <div><dt>Giá sàn nội bộ</dt><dd>{formatMoney(alt.floor_price_vnd)}</dd></div>
@@ -771,7 +818,7 @@ function AlternativeResult({ alt, selected, source, assumptions }: {
       <div className="table-wrap"><table><thead><tr>
         <th>Công ty / Tuần</th><th>Người cần / còn</th><th>Thiết bị cần / còn</th><th>Giờ dự kiến / SLA</th><th>Thiếu và xung đột</th>
       </tr></thead><tbody>{alt.weeks.map(row => <tr key={row.company_id + row.week}>
-        <td>{row.company_id} · {row.week}</td><td>{row.required_staff} / {formatNumber(row.available_staff)}</td>
+        <td>{row.company_id}, {formatDay(row.week)}</td><td>{row.required_staff} / {formatNumber(row.available_staff)}</td>
         <td>{row.required_equipment} / {formatNumber(row.available_equipment)}</td>
         <td>{formatNumber(row.estimated_hours)} / {row.sla_hours}
           {row.available_hours_estimate != null &&
@@ -805,7 +852,7 @@ const resourceColumns = [
 function WeeklyComparison({ before, after, members }: {
   before: Allocation[]; after: Allocation[]; members: string
 }) {
-  const keyFor = (row: Allocation) => `${row.week} · ${row.company_id}`
+  const keyFor = (row: Allocation) => `${row.week} ${row.company_id}`
   const baseline = new Map(before.map(row => [keyFor(row), row]))
   const current = new Map(after.map(row => [keyFor(row), row]))
   const changedWeeks = [...new Set([...baseline.keys(), ...current.keys()])].sort().filter(key =>
@@ -817,7 +864,7 @@ function WeeklyComparison({ before, after, members }: {
     <div className="table-wrap"><table><thead><tr>
       <th scope="col">Tuần / Công ty</th>{resourceColumns.map(([field, label]) => <th scope="col" key={field}>{label}</th>)}
     </tr></thead><tbody>{changedWeeks.map(key => <tr key={key}>
-      <th scope="row">{key}</th>{resourceColumns.map(([field]) => <td key={field}>
+      <th scope="row">{formatDay(key.slice(0, 10))}, {key.slice(11)}</th>{resourceColumns.map(([field]) => <td key={field}>
         {formatNumber(baseline.get(key)?.[field] ?? null)} → {formatNumber(current.get(key)?.[field] ?? null)}
       </td>)}
     </tr>)}</tbody></table></div>
@@ -854,7 +901,16 @@ function TenderComparison({ change, title }: { change: TenderChange; title: stri
   </details>
 }
 
-function ScenarioResult({ scenario }: { scenario: ScenarioVersion }) {
+function CapacityBar({ total, allocated, unit }: { total: number; allocated: number; unit: string }) {
+  const available = Math.max(0, total - allocated)
+  return <div className="capacity-bar">
+    <span><strong>Còn {formatNumber(available)}</strong> / {formatNumber(total)} {unit}</span>
+    <i aria-hidden="true"><b style={{ width: (total > 0 ? Math.min(100, allocated / total * 100) : 0) + '%' }} /></i>
+    <small>{allocated > 0 ? 'Đã dùng ' + formatNumber(allocated) : 'Chưa phân bổ'}</small>
+  </div>
+}
+
+function ScenarioResult({ scenario, approval }: { scenario: ScenarioVersion; approval: ReactNode }) {
   const [eligibleOnly, setEligibleOnly] = useState(false)
   const { result, comparison } = scenario
   const visibleTenders = eligibleOnly ? result.tenders.filter(tender => tender.eligibility === 'PASS') : result.tenders
@@ -862,37 +918,42 @@ function ScenarioResult({ scenario }: { scenario: ScenarioVersion }) {
   const profitDelta = comparison.current.profit_vnd !== null && comparison.baseline.profit_vnd !== null ?
     comparison.current.profit_vnd - comparison.baseline.profit_vnd : null
   return <div className="stack">
-    <Panel title={'Danh mục · v' + scenario.version} action={<WorkflowStatus status={result.status} />}>
-      <div className="panel-body stack">
-        <div className="workflow-result-totals">
-          <div><span>Lợi nhuận dự kiến</span><strong>{formatMoney(result.profit_vnd)}</strong></div>
-          <div><span>Gói được chọn</span><strong>{formatNumber(result.selected.length)}</strong></div>
-          <div><span>Thời gian xử lý</span><strong>{formatNumber(scenario.processing_ms)} ms</strong></div>
+    <div className="decision">
+      <section className="decision-main" aria-label={'Danh mục v' + scenario.version}>
+        <div className="decision-top"><h2>Lợi nhuận dự kiến</h2><WorkflowStatus status={result.status} /></div>
+        <p className="amount">{result.profit_vnd === null ? '—' : result.profit_vnd % 10_000 === 0 ?
+          <>{formatNumber(result.profit_vnd / 1e6)} <small>triệu ₫</small></> : formatMoney(result.profit_vnd)}</p>
+        {scenario.version !== comparison.baseline_version && profitDelta !== null &&
+          <p className="decision-delta">{profitDelta > 0 ? '+' : ''}{formatMoney(profitDelta)} so với v{comparison.baseline_version}</p>}
+        <div className="decision-picks">
+          <span>Gói được chọn ({formatNumber(result.selected.length)})</span>
+          {result.selected_tender_ids.length > 0 ? <ul>{result.selected_tender_ids.map(id => <li key={id}>{tenderLabel(id)}</li>)}</ul> :
+            <p>Chưa chọn gói nào.</p>}
+          {result.reasons && result.reasons.length > 0 && <p>{result.reasons.map(reason => reasons[reason] ?? reason).join('. ')}</p>}
         </div>
-        <p className="muted">CP-SAT {formatNumber(result.optimisation_ms)} ms
-          {scenario.restored_from_version !== undefined && ' · Khôi phục từ v' + scenario.restored_from_version}</p>
-        {result.selected_tender_ids.length > 0 && <p>{result.selected_tender_ids.map(tenderLabel).join(' · ')}</p>}
-        {result.reasons && result.reasons.length > 0 && <p className="muted">{result.reasons.map(reason => reasons[reason] ?? reason).join(' · ')}</p>}
-        {scenario.version !== comparison.baseline_version && <details className="workflow-disclosure" open>
-          <summary>So với cơ sở v{comparison.baseline_version}</summary>
-          <div className="stack workflow-rule-form">
-            <dl className="metrics">
-              <div><dt>Danh mục cơ sở</dt><dd>{comparison.baseline.selected_tender_ids.map(tenderLabel).join(' · ') || 'Chưa chọn gói'}</dd></div>
-              <div><dt>Chênh lệch lợi nhuận</dt><dd>{formatMoney(profitDelta)}</dd></div>
-              <div><dt>Đầu vào thay đổi</dt><dd>{comparison.changed_inputs.map(key => changedInputLabels[key] ?? key).join(' · ') || 'Giữ nguyên'}</dd></div>
-            </dl>
-            {comparison.changes.map(change => <TenderComparison key={change.tender_id} change={change}
-              title={change.after?.title ?? change.before?.title ?? tenderLabel(change.tender_id)} />)}
-          </div>
-        </details>}
+        <p className="decision-meta">Phiên bản {scenario.version}, tính trong {formatNumber(scenario.processing_ms)} ms (CP-SAT {formatNumber(result.optimisation_ms)} ms)
+          {scenario.restored_from_version !== undefined && '. Khôi phục từ v' + scenario.restored_from_version}</p>
+      </section>
+      {approval}
+    </div>
+    {scenario.version !== comparison.baseline_version && <Panel title={'So với cơ sở v' + comparison.baseline_version}>
+      <div className="panel-body stack">
+        <dl className="metrics">
+          <div><dt>Danh mục cơ sở</dt><dd>{comparison.baseline.selected_tender_ids.map(tenderLabel).join(' · ') || 'Chưa chọn gói'}</dd></div>
+          <div><dt>Chênh lệch lợi nhuận</dt><dd>{formatMoney(profitDelta)}</dd></div>
+          <div><dt>Đầu vào thay đổi</dt><dd>{comparison.changed_inputs.map(key => changedInputLabels[key] ?? key).join(' · ') || 'Giữ nguyên'}</dd></div>
+        </dl>
+        {comparison.changes.map(change => <TenderComparison key={change.tender_id} change={change}
+          title={change.after?.title ?? change.before?.title ?? tenderLabel(change.tender_id)} />)}
       </div>
-    </Panel>
+    </Panel>}
     <Panel title="Năng lực còn lại trước danh mục">
       <div className="panel-body table-wrap"><table><thead><tr>
-        <th>Công ty / Tuần</th><th>Người tổng / đã dùng / còn lại</th><th>Thiết bị tổng / đã dùng / còn lại</th><th>Hợp đồng hiện hữu</th>
+        <th>Công ty</th><th>Tuần bắt đầu</th><th>Nhân sự</th><th>Thiết bị</th><th>Hợp đồng hiện hữu</th>
       </tr></thead><tbody>{result.capacity.map(week => <tr key={week.company_id + week.week}>
-        <td>{week.company_id} · {week.week}</td><td>{week.total_staff} / {week.allocated_staff} / {week.available_staff}</td>
-        <td>{week.total_equipment} / {week.allocated_equipment} / {week.available_equipment}</td>
+        <td>{week.company_id}</td><td>{formatDay(week.week)}</td>
+        <td><CapacityBar total={week.total_staff} allocated={week.allocated_staff} unit="người" /></td>
+        <td><CapacityBar total={week.total_equipment} allocated={week.allocated_equipment} unit="thiết bị" /></td>
         <td>{week.conflicts.join(', ') || '—'}
           {(week.overallocated_staff > 0 || week.overallocated_equipment > 0) &&
             ' · Phân bổ vượt ' + week.overallocated_staff + ' người, ' + week.overallocated_equipment + ' thiết bị'}</td>
@@ -1016,18 +1077,21 @@ export function Workflow() {
   if (tenders.isError) return <Failure message={tenders.error.message} retry={() => void tenders.refetch()} />
   if (!tenders.data) return <LoadingState label="Đang tải danh sách hồ sơ…" />
 
+  const ready = tenders.data.filter(tender => tender.status === 'READY_FOR_EVALUATION').length
   const nav = [
-    ['documents', 'Hồ sơ và bằng chứng'],
-    ['plan', 'Lập phương án'],
-    ['results', 'Kết quả và duyệt'],
+    ['documents', 'Hồ sơ và bằng chứng', tenders.data.length === 0 ? 'Chưa có hồ sơ' : ready + '/' + tenders.data.length + ' hồ sơ sẵn sàng', ready > 0],
+    ['plan', 'Lập phương án', input.tenders.length === 0 ? 'Chưa chọn gói' : input.tenders.length + ' gói trong danh mục', !!result],
+    ['results', 'Kết quả và duyệt', result ? 'v' + result.version + ', ' + (labels[result.status] ?? result.status).toLowerCase() : 'Duyệt và xuất DOCX',
+      result?.status === 'APPROVED'],
   ] as const
   return <div className="stack workflow">
     <section className="workflow-bar" aria-label="Các bước xử lý">
-      <div className="workflow-steps">{nav.map(([id, label], index) => <button
-        key={id} type="button" className="workflow-step" aria-current={step === id ? 'step' : undefined}
-        disabled={mutation.isPending} onClick={() => selectStep(id)}><b>{index + 1}</b>{label}</button>)}</div>
-      <label className="field">Người thao tác<input value={actor} maxLength={80}
-        placeholder="Nhập tên" onChange={e => setActor(e.target.value)} /></label>
+      <ol className="workflow-steps">{nav.map(([id, label, note, done], index) => <li key={id}><button
+        type="button" className="workflow-step" aria-current={step === id ? 'step' : undefined} data-done={done}
+        disabled={mutation.isPending} onClick={() => selectStep(id)}>
+        <b aria-hidden="true">{done ? <NavIcon name="check" /> : index + 1}</b><span>{label}<small>{note}</small></span></button></li>)}</ol>
+      <label className="field actor" data-empty={!actor.trim()}>Người thao tác<input value={actor} maxLength={80} autoComplete="name"
+        placeholder="Nhập tên của bạn" onChange={e => setActor(e.target.value)} /></label>
     </section>
 
     {mutation.isError && <Failure message={mutation.error.message} />}
@@ -1041,10 +1105,8 @@ export function Workflow() {
       {parent && <div className="workflow-actions"><span className="badge badge-good">Chỉnh từ v{parent.version}</span>
         <button type="button" className="secondary" onClick={startOver} disabled={mutation.isPending}>Kịch bản riêng</button>
       </div>}
-      {!actor.trim() && <p className="muted">Nhập tên người thao tác để lưu phiên bản.</p>}
       <PlanWorkspace input={input} setInput={setInput} assumptions={assumptions} setAssumptions={setAssumptions}
-        tenders={tenders.data} save={calculate} pending={mutation.isPending} canSave={!!actor.trim()} />
-      {formError && <Failure message={formError} />}
+        tenders={tenders.data} save={calculate} pending={mutation.isPending} canSave={!!actor.trim()} error={formError} />
     </>}
     {step === 'results' && <>
       {cases.isError && <Failure message={cases.error.message} retry={() => void cases.refetch()} />}
@@ -1077,11 +1139,13 @@ export function Workflow() {
           </select></label>
         </div>
       </Panel>}
-      {result && <ScenarioResult scenario={result} />}
-      {result && <Panel title={'Phê duyệt v' + result.version} action={<WorkflowStatus status={result.status} />}>
+      {result && <ScenarioResult scenario={result} approval={<Panel title={'Phê duyệt v' + result.version} className="approval" action={<WorkflowStatus status={result.status} />}>
         <div className="panel-body stack">
-          {result.approval && <p className="muted">{result.approval.actor} · {formatDate(result.approval.occurred_at)}
-            {result.approval.reason && ' · ' + result.approval.reason}</p>}
+          {result.status === 'APPROVED' && result.approval ? <div className="stamp">
+            <strong>Đã duyệt</strong><span>{result.approval.actor}</span><span>{formatDate(result.approval.occurred_at)}</span>
+          </div> : result.approval && <p className="muted">{result.approval.actor}, {formatDate(result.approval.occurred_at)}</p>}
+          {result.approval?.reason && <p className="approval-note">{result.approval.reason}</p>}
+          {!actor.trim() && <p className="notice">Nhập tên ở ô Người thao tác để gửi duyệt hoặc phê duyệt.</p>}
           {['CALCULATED', 'DRAFT', 'PENDING_APPROVAL'].includes(result.status) && ['OPTIMAL', 'FEASIBLE'].includes(result.result.status) &&
             <label className="field">Ghi chú xét duyệt
               <textarea maxLength={500} rows={2} value={reason} onChange={e => setReason(e.target.value)} />
@@ -1104,7 +1168,7 @@ export function Workflow() {
             {result.status === 'APPROVED' && <a className="button" href={exportUrl(result)} download>Xuất DOCX</a>}
           </div>
         </div>
-      </Panel>}
+      </Panel>} />}
     </>}
   </div>
 }

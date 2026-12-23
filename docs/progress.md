@@ -22,6 +22,7 @@ Baseline audit `08dc78b` có 56 backend test theo báo cáo Gap Analysis. Ở ba
 
 ### Bằng chứng tích hợp mới nhất
 
+- Làm mới giao diện web 23/12/2026 ([DESIGN.md](../product/web/DESIGN.md)): sidebar kính mở khi rê chuột, vùng thả PDF, tiến độ xác minh, khối kết quả đặt cạnh phê duyệt. Lint, typecheck và Vite build đạt. Chromium headless với API local và SQLite đi hết luồng hồ sơ mẫu, xác minh, V1, V2 (workload 240 → 300), duyệt và tải DOCX; không lỗi console, không tràn ngang ở 390, 820 và 1440 px. Chưa kiểm lại qua Compose/Nginx, Firefox và Safari.
 - Ruff và **69 test backend đạt** trong lần kiểm cuối (33,33 giây), gồm 6 ca API workspace. Web lint, typecheck, Vite build và Expo typecheck đều đạt. Vite còn hai cảnh báo annotation của Zod.
 - Trong lần đo SQLite/TestClient, 2 PDF synthetic mất **1,706 và 1,620 giây/tệp**, thông lượng tuần tự **0,588 tệp/giây**. Tính lần đầu **22,559 ms**, tính lại **15,264 ms**, gồm thời gian tối ưu tương ứng **14,249 ms** và **1,616 ms**. Workload 480 → 640 làm giá sàn **67.075.000 → 87.475.000 VND**, với 0 vi phạm trong các ràng buộc được kiểm. Phạm vi phép đo là máy cục bộ và hai PDF mẫu.
 - Browser Compose qua Nginx: multipart PDF 201, provenance và checksum đúng, 6 điều khoản xác minh, `READY_FOR_EVALUATION`, định mức UI 500.000 VND/giờ, V1 `APPROVED`, DOCX 200 với ZIP magic hợp lệ. Truy cập DOCX không có cookie trả `WORKSPACE_SESSION_REQUIRED`. Ở 390 px, `scrollWidth` là 375 và các bảng cuộn trong container.

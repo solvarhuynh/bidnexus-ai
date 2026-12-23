@@ -61,6 +61,24 @@ export function GlassLink({ href, children, className = '', label, title }: {
   </a>
 }
 
+// One shared displacement map bends whatever scrolls beneath a glass surface.
+export function GlassFilter() {
+  return <svg className="glass-defs" width="0" height="0" aria-hidden="true">
+    <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="1" seed="7" result="noise" />
+      <feGaussianBlur in="noise" stdDeviation="3" result="map" />
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+}
+
+// Place as the first child of a positioned, isolated element: refraction, tint, then a lit rim.
+export function GlassSurface() {
+  return <span className="glass-surface" aria-hidden="true">
+    <i className="glass-refraction" /><i className="glass-tint" /><i className="glass-rim" />
+  </span>
+}
+
 // Original vector artwork: a thick lens, its rim and caustics. No stock render or canvas loop.
 export function LiquidArtwork({ x, y }: { x: MotionValue<number>; y: MotionValue<number> }) {
   const id = useId().replaceAll(':', '')

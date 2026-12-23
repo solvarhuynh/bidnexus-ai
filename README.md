@@ -19,9 +19,9 @@ Luồng web local đi từ PDF có trang nguồn đến **xác minh điều kho�
 
 ## Không gian đấu thầu
 
-![Không gian đấu thầu trên Compose, so sánh dự toán và giá sàn giữa hai phiên bản synthetic](docs/assets/workspace.png)
+![Không gian đấu thầu, xác minh điều khoản theo trang nguồn của hồ sơ synthetic](docs/assets/workspace.png)
 
-[Tổng quan demo Modal](docs/assets/overview.png) · [Kịch bản demo Modal](docs/assets/scenario.png)
+[Tổng quan dữ liệu mẫu](docs/assets/overview.png) · [Kịch bản dữ liệu mẫu](docs/assets/scenario.png)
 
 ## Các ca hồi quy synthetic
 

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { analyzeDocument } from '../lib/demo'
-import { Failure, Panel, StatusBadge } from './ui'
+import { Failure, FileDrop, Panel, StatusBadge } from './ui'
 
 const categoryLabels: Record<string, string> = {
   staff: 'Nhân sự',
@@ -13,6 +13,7 @@ const categoryLabels: Record<string, string> = {
   certification: 'Chứng chỉ',
   financial: 'Tài chính',
   deadline: 'Thời hạn',
+  schedule: 'Lịch làm việc',
 }
 
 export function Documents() {
@@ -38,17 +39,14 @@ export function Documents() {
         if (file) analysis.mutate({ file, query: query.trim() })
       }}>
         <div className="document-fields">
-          <label className="field" htmlFor="document-file">Chọn hồ sơ PDF
-            <input id="document-file" type="file" accept=".pdf,application/pdf"
-              disabled={analysis.isPending} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          </label>
+          <FileDrop label="Chọn hồ sơ PDF" disabled={analysis.isPending} onFile={setFile} />
           <label className="field" htmlFor="evidence-query">Từ khóa cần tìm
             <input id="evidence-query" type="search" value={query} maxLength={200}
               disabled={analysis.isPending} placeholder="Ví dụ: hợp đồng tương tự"
               onChange={(event) => setQuery(event.target.value)} />
           </label>
         </div>
-        <div className="form-actions">
+        <div className="workflow-actions">
           <button type="submit" disabled={!file || analysis.isPending}>Phân tích hồ sơ</button>
           <button className="secondary" type="button" disabled={analysis.isPending}
             onClick={() => analysis.mutate({ file: null, query: query.trim() })}>Phân tích PDF mẫu</button>

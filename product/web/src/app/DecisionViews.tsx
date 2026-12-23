@@ -169,10 +169,10 @@ export function BidTable({ catalog, result }: { catalog: DemoCatalog; result: Co
   return <Panel title="Chi phí và giá sàn nội bộ">
     <div className="table-wrap">
       <table>
-        <thead><tr><th>Gói thầu</th><th>Doanh thu</th><th>Chi phí cơ sở</th><th>Nhân sự cơ sở</th><th>Giá sàn kịch bản</th></tr></thead>
+        <thead><tr><th>Gói thầu</th><th className="num">Doanh thu</th><th className="num">Chi phí cơ sở</th><th className="num">Nhân sự cơ sở</th><th className="num">Giá sàn kịch bản</th></tr></thead>
         <tbody>{catalog.bids.map((bid) => <tr key={bid.id}>
-          <th scope="row">{bid.id}</th><td>{formatMoney(bid.revenue_vnd)}</td><td>{formatMoney(bid.cost_vnd)}</td>
-          <td>{bid.staff} người</td><td>{formatMoney(result.scenario.floor_prices_vnd[bid.id] ?? null)}</td>
+          <th scope="row">{bid.id}</th><td className="num">{formatMoney(bid.revenue_vnd)}</td><td className="num">{formatMoney(bid.cost_vnd)}</td>
+          <td className="num">{bid.staff} người</td><td className="num">{formatMoney(result.scenario.floor_prices_vnd[bid.id] ?? null)}</td>
         </tr>)}</tbody>
       </table>
     </div>

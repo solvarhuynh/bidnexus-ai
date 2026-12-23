@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import * as m from 'motion/react-m'
-import { spring } from './motion'
 import { calculate, fetchCatalog } from '../lib/demo'
 import type { Comparison, ScenarioInput } from '../lib/demo'
 import { fetchHealth, fetchReadiness } from '../lib/status'
@@ -11,12 +10,13 @@ import { PortfolioComparison, ScenarioForm } from './Portfolio'
 import { Failure, LoadingState, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
-import { GlassLink } from './glass'
+import { GlassFilter, GlassLink } from './glass'
+import { Sidebar } from './Sidebar'
 import { Workflow } from './Workflow'
 
-const pages = [
-  ['workspace', 'Không gian đấu thầu'],
-  ['overview', 'Dữ liệu mẫu'],
+const workspacePages = [['workspace', 'Không gian đấu thầu']] as const
+const demoPages = [
+  ['overview', 'Tổng quan'],
   ['tenders', 'Đọc PDF mẫu'],
   ['companies', 'Doanh nghiệp'],
   ['consortium', 'Liên danh'],
@@ -25,6 +25,11 @@ const pages = [
   ['live-control', 'Kịch bản'],
   ['execution', 'Báo cáo'],
 ] as const
+const pages = [...workspacePages, ...demoPages]
+const navigation = [
+  { title: 'Làm việc', items: workspacePages },
+  { title: 'Dữ liệu mẫu', items: demoPages },
+]
 
 function subscribeToHash(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
@@ -68,10 +73,6 @@ export function App() {
   const hash = useSyncExternalStore(subscribeToHash, getHash)
   const [id, title] = pages.find(([key]) => key === hash) ?? pages[0]
   const workspace = id === 'workspace'
-  const navigation = workspace ? pages.slice(0, 2) : pages
-  const [collapsed, setCollapsed] = useState(false)
-  const [menu, setMenu] = useState(false)
-  const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [id])
@@ -158,47 +159,19 @@ export function App() {
   }
 
   return (
-    <div className="layout" data-compact={collapsed} data-menu={menu}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && menu) {
-          setMenu(false)
-          menuButton.current?.focus()
-        }
-      }}>
+    <div className="layout">
+      <GlassFilter />
       <a className="skip-link" href="#main-content" onClick={event => {
         event.preventDefault()
         document.getElementById('main-content')?.focus()
       }}>Chuyển đến nội dung</a>
-      <aside className="sidebar">
-        <div className="brand-row">
-          <a className="brand" href="#workspace" aria-label="BidNexus AI" onClick={() => setMenu(false)}>
-            <img src="/favicon.svg" alt="" width="32" height="32" />
-            <span>BidNexus AI</span>
-          </a>
-          <button ref={menuButton} className="icon-button mobile-menu" aria-label="Menu" aria-expanded={menu}
-            aria-controls="module-navigation"
-            onClick={() => setMenu(!menu)}><NavIcon name={menu ? 'close' : 'menu'} /></button>
-        </div>
-        <nav id="module-navigation" aria-label="Các phân hệ">
-          {navigation.map(([key, label]) => (
-            <a key={key} href={'#' + key} aria-label={label} title={label}
-              onClick={() => setMenu(false)} aria-current={id === key ? 'page' : undefined}>
-              {id === key && <m.i className="nav-selection" layoutId="navigation" transition={spring} />}
-              <NavIcon name={key} /><span>{label}</span>
-            </a>
-          ))}
-        </nav>
-        <button className="icon-button fold" aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-          aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-          <NavIcon name="fold" /><span>Thu gọn</span>
-        </button>
-      </aside>
+      <Sidebar groups={navigation} current={id} />
       <main id="main-content" tabIndex={-1}>
         <div className="page-heading">
-          <div>{!workspace && <span className="demo-label">Dữ liệu giả lập</span>}<h1>{title}</h1></div>
+          <div className="page-title"><h1>{title}</h1>{!workspace && <span className="demo-label">Dữ liệu giả lập</span>}</div>
           {!workspace && <GlassLink className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
             <NavIcon name={id === 'live-control' ? 'portfolio' : 'live-control'} />
-            {id === 'live-control' ? 'Danh mục' : 'Thử kịch bản'}
+            {id === 'live-control' ? 'Xem danh mục' : 'Thử kịch bản'}
           </GlassLink>}
         </div>
         <m.div key={id} className="stack page-view" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}

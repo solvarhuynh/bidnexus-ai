@@ -61,7 +61,13 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
     scenario.profit_vnd - baseline.profit_vnd
   const diagnostics = scenario.diagnostics ?? []
   return <section className="comparison-section stack">
-    <h2>So sánh danh mục</h2>
+    <div className="delta-banner" role="status">
+      <h2>So sánh danh mục</h2>
+      {difference !== null && <p data-tone={difference > 0 ? 'up' : difference < 0 ? 'down' : 'flat'}>
+        Chênh lệch lợi nhuận <strong>{difference > 0 ? '+' : ''}{formatMoney(difference)}</strong>
+      </p>}
+      {scenario.status === 'INFEASIBLE' && <p data-tone="down"><strong>Không tìm thấy danh mục thỏa mọi ràng buộc.</strong></p>}
+    </div>
     <div className="comparison">
       <PortfolioColumn label="Cơ sở" decision={baseline} staff={catalog.defaults.staff_capacity}
         equipment={catalog.defaults.equipment_capacity} testId="portfolio-baseline" />
@@ -69,10 +75,6 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
         equipment={input.equipment_capacity} testId="portfolio-scenario" />
     </div>
     <div className="comparison-foot" role="status">
-      {difference !== null && <p>
-        <strong>Chênh lệch lợi nhuận {difference > 0 ? '+' : ''}{formatMoney(difference)}</strong>
-      </p>}
-      {scenario.status === 'INFEASIBLE' && <p><strong>Không tìm thấy danh mục thỏa mọi ràng buộc.</strong></p>}
       {result.changes.length > 0 && <ul>{result.changes.map((change) => <li key={change}>{change}</li>)}</ul>}
       {diagnostics.length > 0 && <ul>{diagnostics.map((item, index) => <li key={item.code + index}>
         {reasonLabels[item.code] ?? item.code}

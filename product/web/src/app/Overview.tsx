@@ -41,16 +41,16 @@ function Economics({ catalog }: { catalog: DemoCatalog }) {
   const max = Math.max(1, ...rows.flatMap(row => row.values.map(Math.abs)))
   return <Panel title="Tài chính cơ sở" action={<SegmentedControl label="Chỉ số tài chính"
     options={['Thu / chi', 'Lãi']} value={profit ? 1 : 0} onChange={value => setProfit(value === 1)} />}>
-    <div className="legend">{profit ? 'Lợi nhuận' : <><span>Doanh thu</span><span>Chi phí</span></>} · Triệu ₫</div>
+    <div className="legend">{profit ? <span>Lợi nhuận</span> : <><span>Doanh thu</span><span>Chi phí</span></>}<em>triệu ₫</em></div>
     <div className="chart">
       {rows.map(row => <div key={row.id} className="series">
         <div>{row.values.map((value, index) =>
-          <div key={index ? 'cost' : 'revenue'} className="bar-column" tabIndex={value ? 0 : -1} aria-label={formatMoney(value)}>
+          <div key={index ? 'cost' : 'revenue'} className="bar-column" role="img" aria-hidden={!value} aria-label={(index ? 'Chi phí ' : profit ? 'Lợi nhuận ' : 'Doanh thu ') + formatMoney(value)}>
             <m.div className={'bar ' + (index ? 'bar-cost' : '')} initial={{ scaleY: .04 }}
               animate={{ scaleY: Math.abs(value) / max, opacity: value ? 1 : 0 }}
               transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
-            <m.span className="bar-tooltip" aria-hidden="true"
-              animate={{ y: -Math.abs(value) / max * 170 - 10 }}>{formatNumber(value / 1e6)}</m.span>
+            <m.span className="bar-value" aria-hidden="true" initial={false}
+              animate={{ y: -Math.abs(value) / max * 170 - 4, opacity: value ? 1 : 0 }}>{formatNumber(value / 1e6)}</m.span>
           </div>)}</div>
         Gói {row.id}
       </div>)}
@@ -92,10 +92,10 @@ export function Overview({ catalog, result }: { catalog: DemoCatalog; result?: C
     </Panel>
     <Panel title="Gói thầu" className="bids" action={<More page="portfolio" label="Chi tiết các gói" />}>
       <div className="table-wrap"><table>
-        <thead><tr><th>Gói</th><th>Doanh thu</th><th>Lãi cơ sở</th><th>Nhân sự</th><th>Thiết bị</th><th>Kịch bản</th></tr></thead>
+        <thead><tr><th>Gói</th><th className="num">Doanh thu</th><th className="num">Lãi cơ sở</th><th className="num">Nhân sự</th><th className="num">Thiết bị</th><th>Kịch bản</th></tr></thead>
         <tbody>{catalog.bids.map(bid => <tr key={bid.id}>
-          <th scope="row">Gói {bid.id}</th><td>{formatMoney(bid.revenue_vnd)}</td>
-          <td>{formatMoney(bid.revenue_vnd - bid.cost_vnd)}</td><td>{bid.staff} người</td><td>{bid.equipment} bộ</td>
+          <th scope="row">Gói {bid.id}</th><td className="num">{formatMoney(bid.revenue_vnd)}</td>
+          <td className="num">{formatMoney(bid.revenue_vnd - bid.cost_vnd)}</td><td className="num">{bid.staff} người</td><td className="num">{bid.equipment} bộ</td>
           <td>{decision.selected.includes(bid.id) ? <span className="badge badge-good">Đã chọn</span> : '—'}</td>
         </tr>)}</tbody>
       </table></div>

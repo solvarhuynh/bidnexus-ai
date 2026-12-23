@@ -8,7 +8,17 @@ Tại `/#workspace`, giao diện theo thứ tự hồ sơ và bằng chứng, ph
 
 ## 1. Thứ làm giao diện tốt lên
 
-Không gian làm việc dùng nền xám trắng, xanh lá đậm và một điểm nhấn chất lỏng ở khối lợi nhuận. Các quầng xanh xám tròn nằm sau nội dung để lớp kính có nền lấy mẫu. Bảng và thẻ dữ liệu giữ nền đặc. Kính dành cho lớp điều hướng và điều khiển nổi để người xem nhận ra thứ có thể thao tác.
+Đợt làm mới 23/12/2026 theo các mẫu người dùng chọn. Code viết riêng cho repo, không sao chép mã nguồn của mẫu:
+
+| Mẫu | Áp dụng |
+| --- | --- |
+| Liquid Glass của suraj-xd (21st.dev) | `GlassFilter` và `GlassSurface` trong [glass.tsx](src/app/glass.tsx): lớp khúc xạ bằng `feDisplacementMap`, lớp phủ sáng và viền bắt sáng. Dùng cho sidebar và thanh tính danh mục. |
+| Sidebar của manuarora700 (21st.dev) | [Sidebar.tsx](src/app/Sidebar.tsx): thanh icon 71 px, mở 233 px khi rê chuột hoặc focus bàn phím, đè lên nội dung nên trang không xê dịch. Có nút ghim, lưu lựa chọn trong `localStorage`. Mobile dùng menu thả từ thanh trên. |
+| CleanShot X, Help Scout | Một việc chính mỗi màn hình, vùng thả tệp lớn, ít viền và bóng. |
+
+Hai chi tiết riêng của nghiệp vụ: đoạn trích hồ sơ nằm trên nền giấy vàng nhạt kèm nhãn trang, và dấu đỏ "Đã duyệt" chỉ hiện khi phiên bản có trạng thái `APPROVED`. Không dùng màu dấu đỏ này cho việc khác. Lợi nhuận ở bước duyệt hiện ngay giá trị thật, không chạy số.
+
+Không gian làm việc dùng nền xám xanh nhạt, xanh lá đậm và một điểm nhấn chất lỏng ở khối lợi nhuận. Một quầng xanh nằm sau sidebar để lớp kính có nền lấy mẫu. Bảng và thẻ dữ liệu giữ nền đặc. Kính dành cho lớp điều hướng và điều khiển nổi để người xem nhận ra thứ có thể thao tác.
 
 | Nguồn | Điều học và áp dụng |
 | --- | --- |
@@ -36,18 +46,18 @@ Các giá trị gốc nằm trong [styles.css](src/app/styles.css); sửa token 
 
 | Thuộc tính | Giá trị / cách dùng |
 | --- | --- |
-| Canvas / chữ / hành động | `#f7f9f8` / `#202b29` / `#245a46`; màu gauge `#39735a`. |
-| Panel / điều khiển | Radius 24 px / 12 px; CTA và segmented control dùng dạng pill. |
+| Canvas / chữ / hành động | `#eff3f0` / `#18241f` / `#1f5a44`; màu gauge `#39735a`. |
+| Panel / điều khiển | Radius 20 px / 10 px; segmented control dùng dạng pill. |
 | `--shadow-card` | Bóng sát cạnh xác định tiếp xúc, bóng rộng nhẹ tách card khỏi nền. |
 | `--shadow-raised` | Độ nổi lớn hơn cho lớp được nâng; tránh để mọi khối cùng nổi mạnh. |
-| `--shadow-glass` | Viền sáng phía trên, viền cạnh mỏng, bóng tiếp xúc và bóng môi trường. |
-| Sidebar nổi | Fill trắng 28% và lớp bắt sáng 5–40%, backdrop blur 28 px, saturation 1,45; có nền đặc dự phòng. Mục chọn dùng kính xanh xám nhạt và chữ xanh đậm. |
-| Nền quầng xanh | Ba radial gradient cố định ở trái, góc trên phải và đáy phải; mobile dùng hai quầng nhỏ hơn. Không có canvas, animation blur hoặc vòng lặp JavaScript. |
-| Nút / thanh thao tác | Gradient nhỏ, highlight bên trong, bóng gần; thanh thao tác dính dùng blur 12 px. |
+| `--shadow-glass` | Viền cạnh mỏng, bóng tiếp xúc và bóng môi trường. Viền sáng nằm ở `.glass-rim`. |
+| Sidebar nổi | Lớp phủ trắng 77–90%, backdrop blur 9 px, saturation 1,5 và khúc xạ SVG; có nền đặc dự phòng. Trình duyệt không áp được bộ lọc SVG lên backdrop vẫn còn blur và lớp phủ. |
+| Nền quầng xanh | Một radial gradient cố định phía sau sidebar. Không có canvas, animation blur hoặc vòng lặp JavaScript. |
+| Nút / thanh thao tác | Màu đặc, highlight mảnh bên trên. Thanh tính danh mục dùng kính; thanh thao tác trong form Kịch bản dùng nền đặc. |
 
 Một tấm trắng trong suốt cộng blur chưa tạo cảm giác kính. Cần nền phía sau có biến thiên, viền bắt sáng, độ dày và bóng tương ứng với vị trí. Tránh phủ kính lên bảng dữ liệu vì chữ và trạng thái nghiệp vụ cần độ tương phản ổn định.
 
-Nền quầng đặt ở `body::before`, phía sau layout và bỏ qua pointer. Sidebar lấy màu nền qua backdrop filter. Tắt quầng và dùng nền đặc khi người dùng yêu cầu giảm trong suốt hoặc tăng tương phản. Chữ trắng đạt khoảng 6,1:1 tại điểm sáng nhất của nút chính và 5,3:1 khi hover. Nút mũi tên trên khối lợi nhuận dùng chữ/icon xanh đậm trên kính sáng.
+Nền quầng đặt ở `body::before`, phía sau layout và bỏ qua pointer. Sidebar lấy màu nền qua backdrop filter. Tắt quầng và dùng nền đặc khi người dùng yêu cầu giảm trong suốt hoặc tăng tương phản. Nút mũi tên trên khối lợi nhuận dùng chữ/icon xanh đậm trên kính sáng.
 
 Banner README ở `docs/assets/banner.gif` dùng xám bạc và chút xanh xám ở vùng tối. Đổi trực tiếp bảng màu GIF giữ nguyên dữ liệu khung hình, alpha, disposal, thời gian và loop. Xem thử trên cả nền sáng và nền tối của GitHub.
 

@@ -1,4 +1,6 @@
+import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
+import { NavIcon } from './NavIcon'
 
 const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 const amountFormat = new Intl.NumberFormat('vi-VN')
@@ -23,6 +25,11 @@ export function formatBps(value: number | null) {
 
 export function formatDate(value: string) {
   return dateFormat.format(new Date(value))
+}
+
+// Dates arrive as ISO calendar days; reorder them without a timezone conversion.
+export function formatDay(value: string) {
+  return value.split('-').reverse().join('/')
 }
 
 const statusLabels: Record<string, string> = {
@@ -54,6 +61,39 @@ export function Panel({ title, children, action, className = '' }: {
       {children}
     </section>
   )
+}
+
+// The native input covers the zone, so clicking, dropping and keyboard use stay native.
+export function FileDrop({ label, name, required, disabled, onFile }: {
+  label: string
+  name?: string
+  required?: boolean
+  disabled?: boolean
+  onFile?: (file: File | null) => void
+}) {
+  const id = useId()
+  const [file, setFile] = useState<File | null>(null)
+  const [over, setOver] = useState(false)
+  const [error, setError] = useState(false)
+  return <div className="file-drop" data-over={over} data-filled={!!file}>
+    <input id={id} name={name} type="file" accept=".pdf,application/pdf" required={required} disabled={disabled}
+      aria-describedby={id + '-hint'}
+      onDragEnter={() => setOver(true)} onDragLeave={() => setOver(false)} onDrop={() => setOver(false)}
+      onChange={event => {
+        const next = event.target.files?.[0] ?? null
+        // Dropped files bypass the accept attribute.
+        const rejected = !!next && next.type !== 'application/pdf' && !next.name.toLowerCase().endsWith('.pdf')
+        if (rejected) event.target.value = ''
+        setError(rejected)
+        setFile(rejected ? null : next)
+        onFile?.(rejected ? null : next)
+      }} />
+    <span className="file-drop-icon"><NavIcon name={file ? 'check' : 'upload'} /></span>
+    <label htmlFor={id}>{label}</label>
+    <span id={id + '-hint'} className="file-drop-hint" role={error ? 'alert' : undefined}>
+      {error ? 'Chỉ nhận tệp PDF. Chọn tệp khác.' :
+        file ? file.name + ' (' + formatNumber(file.size / 1_048_576) + ' MB)' : 'Kéo tệp vào đây hoặc bấm để chọn'}</span>
+  </div>
 }
 
 export function Failure({ message, retry }: { message: string; retry?: () => void }) {
