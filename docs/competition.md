@@ -37,7 +37,7 @@ Cập nhật 23/12/2026. Nguồn thể lệ: [vnptai.io/sovereign-intelligence-n
 
 Thể lệ khuyến khích dùng hệ sinh thái VNPT AI, như SmartReader (OCR, bóc tách, tóm tắt) và SmartBot (hỏi đáp LLM trên tài liệu). Đội vẫn được dùng thêm AI bên ngoài.
 
-## 2. Vì sao đề tài hiện tại thấy "dở"
+## 2. Điểm kém ở đề tài cũ
 
 Kỹ thuật không dở: 69 test đạt và luồng PDF → DOCX chạy thật. Vấn đề nằm ở **câu chuyện** và **phần AI**.
 
