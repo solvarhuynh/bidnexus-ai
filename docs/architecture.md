@@ -32,10 +32,12 @@ flowchart LR
   AI --> Common
 ```
 
+Màn "Rủi ro danh mục" đi theo đường riêng: `opportunities.py` đọc khối `risk` giả định trong fixture, gọi `bidnexus_decision.overbooking` hai lần (nộp vừa sức và chấp nhận rủi ro α) rồi trả số đo trên kịch bản độc lập. Nó không ghi vào workspace store. Cờ điều khoản hạn chế đọc điều khoản của hồ sơ trong phiên và không thay đổi trạng thái xác minh.
+
 | Workspace | Trách nhiệm | Điểm vào chính |
 | --- | --- | --- |
-| `ai/` · Thành viên 1 | Đọc PDF theo trang, checksum, trích xuất conservative requirement, cờ OCR và nguồn evidence. | `bidnexus_ai.documents` |
-| `decision/` · Thành viên 2 | Rule eligibility, capacity theo tuần, consortium alternatives, cost, simulation và CP-SAT portfolio. | `bidnexus_decision.operations`, `portfolio`, `simulation` |
+| `ai/` · Thành viên 1 | Đọc PDF theo trang, checksum, trích xuất conservative requirement, cờ OCR và nguồn evidence. Kiểm trích dẫn LLM, cờ hạn chế, P(win). | `bidnexus_ai.documents`, `restrictive`, `extraction`, `win_model` |
+| `decision/` · Thành viên 2 | Rule eligibility, capacity theo tuần, consortium alternatives, cost, simulation và CP-SAT portfolio. | `bidnexus_decision.operations`, `portfolio`, `overbooking`, `simulation` |
 | `product/api/` · Thành viên 3 | HTTP boundary, workspace session/store, tender and scenario routes, approval và DOCX export. | `bidnexus_api.main` |
 | `contracts/` · dùng chung | Schema dùng chung cho contract, requirement và verification status. | `bidnexus_contracts.models`, `requirements` |
 
@@ -99,6 +101,14 @@ DOCX dùng cho bàn giao nội bộ. Tệp đọc trực tiếp snapshot đã du
 | `POST` | `/api/v1/demo/workspace/scenarios/{id}/{version}/approval` | Submit, approve hoặc reject. |
 | `POST` | `/api/v1/demo/workspace/scenarios/{id}/{version}/undo` | Tạo draft từ version cũ. |
 | `GET` | `/api/v1/demo/workspace/scenarios/{id}/{version}/export` | Tải DOCX sau approval. |
+
+Hai route đọc cho màn rủi ro và một route kiểm điều khoản:
+
+| Method | Path | Mục đích |
+| --- | --- | --- |
+| `GET` | `/api/v1/demo/opportunities/defaults` | Khối `risk` giả định và giá trị mặc định của các thanh trượt. |
+| `POST` | `/api/v1/demo/opportunities/plan` | So sánh nộp vừa sức với overbooking theo số người, α, người dự phòng và mức lệch P(win). |
+| `POST` | `/api/v1/demo/workspace/tenders/{id}/restrictive-check` | Gắn cờ điều khoản có thể hạn chế cạnh tranh, soạn nháp đề nghị làm rõ. Chỉ đọc. |
 
 Các route demo synthetic cũ tại `/api/v1/demo` vẫn tồn tại cho regression và smoke test. Chúng không thay thế workflow workspace.
 

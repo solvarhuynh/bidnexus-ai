@@ -222,7 +222,7 @@ meter::-webkit-meter-suboptimum-value { background: #aa7319; }
 .pair-results summary > span { margin-right: .5rem; }
 .fair-share h3 { margin-bottom: .45rem; }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { position: relative; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 .num { text-align: right; }
 th, td { text-align: left; white-space: nowrap; padding: .75rem .85rem; }
@@ -230,6 +230,10 @@ thead th { font-weight: 500; font-size: .8rem; }
 tbody th { font-weight: 600; }
 thead { color: var(--muted); border-bottom: 1px solid var(--line); }
 tbody tr + tr { border-top: 1px solid var(--line); }
+.risk-table td[data-chosen=true] { background: var(--tab); color: var(--action); font-weight: 600; }
+.risk-table .risk-reason { white-space: normal; min-width: 13rem; }
+.restrictive-list > li { display: grid; gap: .3rem; padding-block: .75rem; border-top: 1px solid var(--line); font-size: .87rem; }
+.field textarea { width: 100%; padding: .75rem; border: 1px solid var(--field-line); border-radius: var(--radius-control); background: var(--field); color: var(--ink); font: inherit; line-height: 1.55; }
 .document-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 1.25rem; }
 .document-meta { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .document-meta summary, details summary { cursor: pointer; }

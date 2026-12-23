@@ -11,6 +11,7 @@ import { Failure, LoadingState, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
 import { GlassFilter, GlassLink } from './glass'
+import { Risk } from './Risk'
 import { Sidebar } from './Sidebar'
 import { Workflow } from './Workflow'
 
@@ -22,6 +23,7 @@ const demoPages = [
   ['consortium', 'Liên danh'],
   ['simulation', 'Mô phỏng'],
   ['portfolio', 'Danh mục'],
+  ['risk', 'Rủi ro danh mục'],
   ['live-control', 'Kịch bản'],
   ['execution', 'Báo cáo'],
 ] as const
@@ -80,12 +82,12 @@ export function App() {
   const [formVersion, setFormVersion] = useState(0)
   const [history, setHistory] = useState<Comparison[]>([])
   const catalog = useQuery({
-    enabled: !workspace, queryKey: ['demo-catalog'], queryFn: ({ signal }) => fetchCatalog(signal), staleTime: Infinity,
+    enabled: !workspace && id !== 'risk', queryKey: ['demo-catalog'], queryFn: ({ signal }) => fetchCatalog(signal), staleTime: Infinity,
   })
   const defaults = catalog.data?.defaults
   const baseline = useQuery({
     queryKey: ['demo-baseline', defaults, catalog.data?.dataset.version],
-    enabled: !workspace && !!defaults && id !== 'tenders' && id !== 'companies',
+    enabled: !workspace && !!defaults && id !== 'tenders' && id !== 'companies' && id !== 'risk',
     queryFn: ({ signal }) => {
       if (!defaults) throw new Error('Chưa tải được giả định cơ sở.')
       return calculate(defaults, signal)
@@ -113,6 +115,8 @@ export function App() {
     content = <Workflow />
   } else if (id === 'tenders') {
     content = <Documents />
+  } else if (id === 'risk') {
+    content = <Risk />
   } else if (catalog.isError || !data) {
     content = catalog.isError ? <Failure message={catalog.error.message} retry={() => { void catalog.refetch() }} /> :
       <LoadingState label="Đang tải dữ liệu giả lập…" />

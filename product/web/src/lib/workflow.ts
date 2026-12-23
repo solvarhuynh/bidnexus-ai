@@ -228,6 +228,7 @@ const errorLabels: Record<string, string> = {
   EVIDENCE_ALREADY_ATTACHED: 'Đoạn trích này đã có trên hồ sơ.',
   MANDATORY_REVIEW_INCOMPLETE: 'Xác minh các điều khoản bắt buộc trước khi hoàn tất rà soát.',
   WORK_SHARE_SCOPE_INVALID: 'Nhập mã phần việc khi có yêu cầu áp dụng theo phần việc.',
+  RESTRICTIVE_CHECK_NEEDS_TEXT: 'Hồ sơ còn trang cần OCR nên chưa kiểm được điều khoản.',
   SCENARIO_VERSION_CONFLICT: 'Có phiên bản mới hơn. Mở bản mới nhất để tính lại.',
   INVALID_APPROVAL_TRANSITION: 'Trạng thái duyệt đã thay đổi. Tải lại kết quả trước khi thao tác.',
   WHAT_IF_REQUIREMENT_NOT_IN_CURRENT_DOCUMENT: 'Giả định đang trỏ đến phiên bản PDF cũ. Xóa rồi chọn lại điều khoản.',
@@ -294,6 +295,19 @@ export const addEvidence = (tender: TenderDetail, page_number: number, evidence_
 export const completeReview = (tender: TenderDetail, actor: string) =>
   request(tenderPath(tender.id) + '/review', tenderSchema,
     json({ revision: tender.revision, actor, complete: true }))
+
+const restrictiveSchema = z.object({
+  flags: z.array(z.object({
+    rule_id: z.string(), severity: z.enum(['low', 'medium', 'high']), requirement_id: z.string(),
+    page_number: z.number().int(), explanation: z.string(), legal_basis: z.string(),
+  })),
+  checked_requirements: z.number().int(),
+  draft: z.string().nullable(),
+})
+export const checkRestrictive = (id: string, context: {
+  budget_vnd: number; duration_weeks: number
+  estimated_headcount: number | null; estimated_equipment_units: number | null
+}) => request(tenderPath(id) + '/restrictive-check', restrictiveSchema, json(context))
 
 export const pdfUrl = (id: string, version: number, page?: number) =>
   base + tenderPath(id) + '/documents/' + version + '/pdf' + (page ? '#page=' + page : '')

@@ -12,6 +12,7 @@ const paths: Record<string, string> = {
   consortium: 'M9 7h6 M9 17h6 M5 10v4 M19 10v4 M3 3h4v6H3z M17 3h4v6h-4z M3 15h4v6H3z M17 15h4v6h-4z',
   simulation: 'M3 12h4l3-8 4 16 3-8h4',
   portfolio: 'M3 8h18v13H3z M8 8V4h8v4 M3 13h18 M10 13v3h4v-3',
+  risk: 'M4 20V10 M10 20V4 M16 20v-7 M3 20h18 M19 4v5 M19 12v.01',
   'live-control': 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
   execution: 'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
 }

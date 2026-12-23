@@ -12,6 +12,7 @@ import type {
 } from '../lib/workflow'
 import { GlassSurface } from './glass'
 import { NavIcon } from './NavIcon'
+import { RestrictiveCheck } from './RestrictiveCheck'
 import { Failure, FileDrop, formatBps, formatDate, formatDay, formatMoney, formatNumber, LoadingState, Panel, StatusBadge } from './ui'
 
 const categories: Record<RuleFields['requirement_type'], { label: string; unit: string | null }> = {
@@ -297,6 +298,7 @@ function TenderWorkspace({ tenders, actor, onPlan }: {
           </div>
           <EvidenceEditor key={current.document_id + '-' + current.document_version} tender={current} pending={work.isPending || current.needs_ocr}
             add={(page, excerpt) => work.mutate(() => addEvidence(current, page, excerpt))} />
+          {!current.needs_ocr && <RestrictiveCheck key={current.id + '-' + current.revision} tender={current} />}
           <details className="workflow-disclosure">
             <summary>Tải phiên bản PDF mới</summary>
             <UploadForm selected={current} upload={upload} pending={work.isPending} />

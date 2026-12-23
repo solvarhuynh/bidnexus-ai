@@ -6,7 +6,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 DEMO_PREFIX = "/api/v1/demo"
-SCENARIO_PATH = DEMO_PREFIX + "/recalculate"
+SCENARIO_PATHS = {DEMO_PREFIX + "/recalculate", DEMO_PREFIX + "/opportunities/plan"}
 SCENARIO_MAX_BYTES = 16 * 1024
 WORKSPACE_PREFIX = DEMO_PREFIX + "/workspace"
 WORKSPACE_MAX_BYTES = 256 * 1024
@@ -62,7 +62,7 @@ class DemoBoundary:
             "/scenarios" in path or media_type == "application/json"
             or path.endswith(("/verify", "/review", "/requirements"))
         )
-        if path != SCENARIO_PATH and not workspace_json:
+        if path not in SCENARIO_PATHS and not workspace_json:
             await self.app(scope, receive, send_private)
             return
         if media_type != "application/json":

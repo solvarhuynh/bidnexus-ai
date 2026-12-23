@@ -10,6 +10,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from bidnexus_api.api.demo import router as demo_router
 from bidnexus_api.api.demo_boundary import DemoBoundary
 from bidnexus_api.api.documents import router as documents_router
+from bidnexus_api.api.opportunities import router as opportunities_router
+from bidnexus_api.api.opportunities import workspace_router as restrictive_router
 from bidnexus_api.api.scenarios import router as scenarios_router
 from bidnexus_api.api.status import router
 from bidnexus_api.api.tenders import router as tenders_router
@@ -57,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(router)
     application.include_router(demo_router)
     application.include_router(documents_router)
+    application.include_router(opportunities_router)
+    application.include_router(restrictive_router)
     application.include_router(scenarios_router)
     application.include_router(tenders_router)
     return application

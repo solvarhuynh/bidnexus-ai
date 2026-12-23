@@ -90,7 +90,7 @@ export function PortfolioComparison({ result, catalog }: { result: Comparison; c
   </section>
 }
 
-function Slider({ label, id, value, min = 0, max, step = 1, display, change }: {
+export function Slider({ label, id, value, min = 0, max, step = 1, display, change }: {
   label: string
   id: string
   value: number

@@ -1,10 +1,11 @@
 import json
 import os
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from bidnexus_contracts.models import Contract, Provenance, TimeWindow, Vnd
+from bidnexus_contracts.models import BasisPoints, Contract, Provenance, TimeWindow, Vnd
 from pydantic import Field, PositiveInt
 
 DemoBidId = Literal["A", "B", "C"]
@@ -47,11 +48,38 @@ class FixtureConsortium(Contract):
     companies: list[FixtureCompany]
 
 
+class RiskPrice(Contract):
+    id: Literal["high", "mid", "low"]
+    price_ratio_bps: int = Field(gt=0, le=10_000)
+    win_probability_bps: BasisPoints
+
+
+class RiskTender(Contract):
+    id: str
+    budget_vnd: Vnd
+    cost_vnd: Vnd
+    staff: PositiveInt
+    weeks: list[date] = Field(min_length=1)
+
+
+class FixtureRisk(Contract):
+    """Assumed tenders and one assumed price curve. Not estimated from market data."""
+
+    staff_capacity: PositiveInt
+    weeks: list[date]
+    bid_cost_vnd: Vnd
+    price_curve: list[RiskPrice]
+    backup_cost_per_person_week_vnd: Vnd
+    overflow_penalty_vnd: Vnd
+    tenders: list[RiskTender]
+
+
 class DemoFixture(Contract):
     schema_version: Literal[1]
     provenance: Provenance
     portfolio: FixturePortfolio
     consortium: FixtureConsortium
+    risk: FixtureRisk
 
 
 def _demo_directory() -> Path:
