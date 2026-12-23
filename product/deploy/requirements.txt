@@ -28,6 +28,7 @@ markupsafe==3.0.4
     # via mako
 numpy==2.4.6
     # via
+    #   bidnexus-ai
     #   ortools
     #   pandas
 opentelemetry-api==1.46.2

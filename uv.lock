@@ -82,6 +82,7 @@ version = "0.1.0"
 source = { editable = "ai" }
 dependencies = [
     { name = "bidnexus-contracts" },
+    { name = "numpy" },
     { name = "pydantic" },
     { name = "pypdf" },
 ]
@@ -89,6 +90,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "bidnexus-contracts", editable = "contracts" },
+    { name = "numpy", specifier = ">=2,<3" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pypdf", specifier = ">=6,<7" },
 ]
