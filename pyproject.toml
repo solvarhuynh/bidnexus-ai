@@ -1,0 +1,21 @@
+# uv workspace cho toàn bộ Python. Mỗi thành viên sở hữu một member, xem README.md.
+[tool.uv.workspace]
+members = ["contracts", "ai", "decision", "product/api"]
+
+[tool.uv.sources]
+bidnexus-ai = { workspace = true }
+bidnexus-contracts = { workspace = true }
+bidnexus-decision = { workspace = true }
+
+[dependency-groups]
+dev = ["httpx2>=2.18,<3", "pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["contracts/tests", "ai/tests", "decision/tests", "product/api/tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["product/web", "product/mobile"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

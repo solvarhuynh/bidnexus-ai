@@ -41,25 +41,37 @@ Lợi nhuận là doanh thu trừ chi phí theo giả định trúng và thực 
 2. **Vận hành và kinh tế.** Trừ hợp đồng hiện hữu khỏi năng lực theo tuần, đối chiếu điều kiện, mô phỏng khối lượng và dự toán từng phương án. Tính giá sàn từ chi phí và biên tối thiểu.
 3. **Danh mục và bàn giao.** CP-SAT chọn cùng lúc các phương án độc lập và liên danh được phép, tối đa một phương án mỗi gói. Live Control giữ phiên bản và so sánh với bản cơ sở. Duyệt đúng phiên bản rồi tải DOCX.
 
-FastAPI chạy modular monolith. Compose dùng PostgreSQL để lưu nghiệp vụ. Chạy local với uv có thể dùng SQLite. Xem phạm vi và bằng chứng tại [PROGRESS.md](docs/PROGRESS.md).
+FastAPI chạy modular monolith. Compose dùng PostgreSQL để lưu nghiệp vụ. Chạy local với uv có thể dùng SQLite. Xem phạm vi và bằng chứng tại [progress.md](docs/progress.md), hướng phát triển dự thi tại [competition.md](docs/competition.md).
 
-## Bố cục repository
+## Bố cục repository · 3 người, 3 workspace
 
 ```text
-backend/                # Python workspace và lockfile dùng chung
-├── ai/                 # AI/ML · src/, tests/, cấu hình thực nghiệm
-├── decision-engine/    # Optimization · src/, tests/, giả định
-├── full-stack/         # Full-stack · src/ FastAPI, tests/ tích hợp
-└── common/             # Hợp đồng Pydantic dùng chung
-frontend/
-├── web/                # React, Vite, Nginx
-└── app/                # Expo Go, Android và iOS
-data/                   # Fixture và generator synthetic
-deploy/                # Modal web deployment
-docs/                  # 3 tài liệu chính và tài nguyên hình ảnh
+contracts/      # Dùng chung · schema Pydantic (bidnexus_contracts). Đổi cần cả 3 người duyệt.
+ai/             # Thành viên 1 · AI: đọc HSMT, trích điều khoản, mô hình xác suất trúng, đánh giá
+├── src/bidnexus_ai/
+├── tests/
+└── eval/       # manifest thực nghiệm, script đo recall/citation/AUC
+decision/       # Thành viên 2 · Decision: eligibility, năng lực, dự toán, CP-SAT, liên danh, Shapley
+├── src/bidnexus_decision/
+└── tests/
+product/        # Thành viên 3 · Product: mọi thứ người dùng chạm vào
+├── api/        # FastAPI (bidnexus_api), lưu trữ, duyệt, xuất DOCX
+├── web/        # React + Vite + Nginx
+├── mobile/     # Expo Go
+└── deploy/     # Modal, smoke test
+data/           # Fixture synthetic + vùng thu dữ liệu thật (tenders/, market/)
+docs/           # Kiến trúc, phát triển, tiến độ, chiến lược dự thi, tài nguyên hình
+pyproject.toml  # uv workspace chung, một uv.lock cho mọi package Python
 ```
 
-Mỗi vai trò có workspace chứa mã và test của mình trong `backend/`. FastAPI gọi bộ đọc PDF từ `bidnexus_ai` và các thuật toán từ `bidnexus_decision`. Cả ba dùng schema từ `bidnexus_common`. [Cách các workspace liên kết](backend/README.md)
+| Theo tiêu chí chấm | Workspace chính |
+| --- | --- |
+| Phương pháp AI (V1 25đ) · Năng lực và hiệu quả AI (V2 25đ) | `ai/`, phần mô hình trong `decision/` |
+| Đổi mới sáng tạo · Thiết kế và kiến trúc | `decision/` + `docs/` |
+| Mức độ hoàn thiện MVP (V2 30đ) · Triển khai và mở rộng (V2 20đ) | `product/` |
+| Giá trị, thị trường, mô hình kinh doanh (V1 15đ, V2 25đ) | Kinh tế/BA, `data/market/`, `docs/` |
+
+FastAPI gọi bộ đọc PDF từ `bidnexus_ai` và các thuật toán từ `bidnexus_decision`. Cả ba dùng schema từ `bidnexus_contracts`.
 
 ## Chạy local
 
@@ -71,47 +83,56 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 docker compose up --build --wait
 ```
 
-Mở **http://127.0.0.1:8080/#workspace**. Thêm hồ sơ mẫu, mở trang nguồn, xác minh điều khoản, nhập lịch và định mức, tính danh mục, tạo phiên bản thay đổi, duyệt và xuất. [Kịch bản từng bước](docs/PROGRESS.md#demo-xuyên-suốt-trên-web-local)
+Mở **http://127.0.0.1:8080/#workspace**. Thêm hồ sơ mẫu, mở trang nguồn, xác minh điều khoản, nhập lịch và định mức, tính danh mục, tạo phiên bản thay đổi, duyệt và xuất. [Kịch bản từng bước](docs/progress.md#demo-xuyên-suốt-trên-web-local)
 
-API docs ở **http://127.0.0.1:8000/docs**. Có thể chạy phát triển với Python 3.11, uv và Node.js 22 LTS / 24 LTS theo [DEVELOPMENT.md](docs/DEVELOPMENT.md#chạy-local).
+API docs ở **http://127.0.0.1:8000/docs**. Chạy phát triển với Python 3.11, uv và Node.js 22 LTS / 24 LTS, mọi lệnh Python chạy từ gốc repo:
+
+```powershell
+uv sync --locked --all-packages
+uv run --locked --all-packages pytest          # hoặc: make check-ai | check-decision | check-api
+uv run --locked --package bidnexus-api --env-file .env python -m uvicorn bidnexus_api.main:app --reload
+```
+
+[development.md](docs/development.md#chạy-local)
 
 ## App Expo Go
 
 Cài Expo Go tương thích SDK 58 trên điện thoại. Kết nối cùng Wi-Fi với máy phát triển rồi chạy từ gốc repo.
 
 ```powershell
-Set-Location frontend/app
+Set-Location product/mobile
 npm ci
 npm start
 ```
 
-Quét QR trong Expo Go trên Android hoặc bằng Camera trên iOS. App gọi API demo trên Modal để tính lại danh mục, kiểm tra liên danh và đọc PDF. [Hướng dẫn Expo Go](docs/DEVELOPMENT.md#expo-go).
+Quét QR trong Expo Go trên Android hoặc bằng Camera trên iOS. App gọi API demo trên Modal để tính lại danh mục, kiểm tra liên danh và đọc PDF. [Hướng dẫn Expo Go](docs/development.md#expo-go).
 
 ## Triển khai Modal
 
 Từ root repo, sau khi đăng nhập tài khoản Modal:
 
 ```powershell
-python -m pip install -r deploy/tools.txt
+python -m pip install -r product/deploy/tools.txt
 modal setup
 $env:MODAL_SERVER_URL = 'https://api.modal.com'
-modal deploy deploy/modal_app.py
+modal deploy product/deploy/modal_app.py
 ```
 
-CLI trả URL web. Chạy lại lệnh deploy để cập nhật sau khi kiểm tra local. Web chạy CPU; fine-tuning và checkpoint trên Volume sẽ được cấu hình riêng khi có dataset. Xem [runbook Modal](docs/DEVELOPMENT.md#triển-khai-modal).
+CLI trả URL web. Chạy lại lệnh deploy để cập nhật sau khi kiểm tra local. Web chạy CPU; fine-tuning và checkpoint trên Volume sẽ được cấu hình riêng khi có dataset. Xem [runbook Modal](docs/development.md#triển-khai-modal).
 
 ## Nhóm và tài liệu
 
-| Vai trò | Module |
-| --- | --- |
-| Người khởi tạo · AI/ML, tích hợp nền tảng giai đoạn đầu | [AI/ML](backend/ai/README.md) |
-| Optimization | [Decision Engine](backend/decision-engine/README.md) |
-| Full-stack | [Backend](backend/full-stack/README.md), [Frontend](frontend/web/), [Mobile](frontend/app/) |
-| Kinh tế/BA · xác nhận nghiệp vụ và giả định | Phối hợp ngoài repo |
+| Thành viên | Workspace | Bàn giao chính |
+| --- | --- | --- |
+| 1 · AI | [ai/](ai/README.md) | Đọc HSMT (SmartReader/LLM), trích điều khoản có trang nguồn, mô hình xác suất trúng, bộ đánh giá |
+| 2 · Decision | [decision/](decision/README.md) | Tối ưu danh mục có xác suất trúng, năng lực theo tuần, dự toán, liên danh dự phòng |
+| 3 · Product | [product/](product/README.md) | API, web, mobile, deploy, bảo mật, demo end-to-end |
+| Kinh tế/BA | ngoài repo · [data/market/](data/market/README.md) | Phỏng vấn, định mức, TAM-SAM-SOM, mô hình kinh doanh, proposal song ngữ |
 
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md): các luồng, API, data contracts và quyết định kiến trúc.
-- [DEVELOPMENT.md](docs/DEVELOPMENT.md): chạy, deploy, dữ liệu, đánh giá và bảo mật.
-- [PROGRESS.md](docs/PROGRESS.md): trạng thái thực tế, nghiệm thu, phạm vi và kế hoạch tích hợp hiện tại.
+- [competition.md](docs/competition.md): thể lệ, đối thủ, hướng đề tài mới, kế hoạch dữ liệu và lịch nộp.
+- [architecture.md](docs/architecture.md): các luồng, API, data contracts và quyết định kiến trúc.
+- [development.md](docs/development.md): chạy, deploy, dữ liệu, đánh giá và bảo mật.
+- [progress.md](docs/progress.md): trạng thái thực tế, nghiệm thu và kế hoạch tích hợp.
 - [AGENTS.md](AGENTS.md): quy trình làm việc và quyền sở hữu.
 
 Mã nguồn theo [LICENSE](LICENSE); HSMT, API và model weights có điều kiện sử dụng riêng.

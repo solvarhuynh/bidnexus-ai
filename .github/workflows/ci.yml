@@ -8,11 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  backend:
+  python:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
@@ -22,18 +19,18 @@ jobs:
       - run: uv sync --locked --all-packages
       - run: uv run --locked --all-packages ruff check .
       - run: uv run --locked --all-packages pytest
-  frontend:
+  web:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/web
+        working-directory: product/web
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/web/package-lock.json
+          cache-dependency-path: product/web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -42,14 +39,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/app
+        working-directory: product/mobile
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: frontend/app/package-lock.json
+          cache-dependency-path: product/mobile/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npx expo export --platform android --max-workers 2

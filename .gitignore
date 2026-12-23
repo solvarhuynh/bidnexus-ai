@@ -10,14 +10,19 @@ __pycache__/
 node_modules/
 dist/
 *.tsbuildinfo
-/data/*
-!/data/README.md
-!/data/generate_synthetic.py
-!/data/synthetic/
-/data/synthetic/*
-!/data/synthetic/*.json
+# Dữ liệu: Git giữ CSV nhỏ, schema, nhãn, script. File gốc lớn tải lại bằng
+# python data/fetch_external.py hoặc thu tay (xem data/README.md).
+/data/external/
+/data/tenders/raw/
+/data/interviews/notes/
+/data/market/private/
+/data/**/*.pdf
+/data/**/*.parquet
+/data/**/*.tar.gz
 /artifacts/
-/backend/artifacts/
 /GUIDE.md
 /.playwright-mcp/
 .expo/
+
+# Ảnh tham khảo thiết kế của bên thứ ba: chỉ giữ cục bộ.
+/docs/archive/design-refs/

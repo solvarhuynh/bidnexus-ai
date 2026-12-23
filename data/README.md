@@ -8,4 +8,35 @@ Workspace dùng PDF do người dùng tải hoặc mẫu `SYNTHETIC` tạo qua A
 
 Từ root của repository, chạy `python data/generate_synthetic.py` để tái tạo file hoặc truyền `--seed` và `--output` để sinh bộ riêng.
 
-`raw/`, `interim/`, `processed/`, `annotations/` và `manifests/` là các vùng dữ liệu cục bộ được tạo khi cần. Chỉ đưa fixture nhỏ được phép chia sẻ vào Git. Xem [kế hoạch dữ liệu](../docs/DEVELOPMENT.md#dữ-liệu-và-quyền-sử-dụng).
+`raw/`, `interim/`, `processed/`, `annotations/` và `manifests/` là các vùng dữ liệu cục bộ được tạo khi cần. Chỉ đưa fixture nhỏ được phép chia sẻ vào Git. Xem [kế hoạch dữ liệu](../docs/development.md#dữ-liệu-và-quyền-sử-dụng).
+
+## Bố cục
+
+```text
+data/
+├── synthetic/        # fixture hồi quy A/B/C, X/Y/Z và bộ sinh theo seed (Git)
+├── market/           # 8 gói thật, 23 lượt dự thầu, đầu mối doanh nghiệp, templates/ (Git)
+├── tenders/          # manifest 32 TBMT, nhãn ứng viên trong labels/ (Git); raw/ PDF gốc (ngoài Git)
+├── interviews/       # bộ câu hỏi + tracker (Git); notes/ biên bản (ngoài Git)
+├── external/         # pháp lý, QA, benchmark quốc tế (ngoài Git, tải bằng script)
+├── SOURCES.md        # căn cứ nguồn và quy trình thu đủ 300 gói / 30 E-HSMT
+└── fetch_external.py # tải lại mọi nguồn ngoài + ghi external/MANIFEST.json (SHA-256)
+```
+
+Từ gốc repo: `python data/fetch_external.py --large` (khoảng 285 MB).
+
+## Hiện có và còn thiếu (23/12/2026)
+
+| Nhóm | Đã có | Mục tiêu | Ghi chú |
+| --- | --- | --- | --- |
+| Kết quả thầu VN ([market/](market/README.md)) | 8 gói, 23 lượt (8 trúng / 15 trượt), HN · HCM · ĐN | 300 gói | Chưa có giá dự thầu lúc mở thầu của bên trượt, nguồn thứ cấp DauThau.info |
+| E-HSMT ([tenders/](tenders/README.md)) | 32 mã TBMT đầu mối, 1 HSMT TNH 61 trang (**scan toàn bộ**), 10 điều khoản ứng viên | 30 hồ sơ có nhãn | Chưa tải E-HSMT nào từ E-GP |
+| Doanh nghiệp | 3 đầu mối chưa liên hệ, 3 template | 2–3 doanh nghiệp đồng ý | |
+| Phỏng vấn ([interviews/](interviews/guide.md)) | Bộ câu hỏi, tracker rỗng | 5–8 cuộc | |
+| Pháp lý ([external/legal](fetch_external.py)) | Luật 22/2023, NĐ 214/2025, TT 79/2025 (5 phần), TT 168/2026 (**scan**) | Đủ | Căn cứ rule và bộ phát hiện điều khoản hạn chế |
+| QA pháp lý | ViBidLQA v1 (3.013 cặp, context/question/answer) | Đủ cho eval | Dựa trên NĐ 24/2024 đã bị thay |
+| Benchmark phương pháp | BidCorpus gold (BR), Paraguay DNCP 2025 có giá từng nhà thầu | Đủ | Không trộn với số liệu VN |
+
+Không tải: WB Procurement Notices (chỉ thông báo), Ấn Độ 3,45 GB, TED, ADB, ViLegalText, VieOCR/VieDocOCR (gated, SmartReader thay vai trò OCR), corpus luật 214–785 MB (chỉ cần khi làm RAG rộng; có thể thêm sau).
+
+Quy tắc: chia split theo mã TBMT gốc; không dùng giá trúng hay số người tham dự làm feature dự báo trước khi nộp; ghi nguồn từng dòng; ẩn danh dữ liệu doanh nghiệp theo Nghị định 13/2023. Repo đang private; xem lại `market/bids.csv` (có MST nhà thầu) trước khi public.
