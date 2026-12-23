@@ -5,7 +5,8 @@ from pathlib import Path
 
 import modal
 
-ROOT = Path(__file__).resolve().parents[2]
+# Containers import this file from /root, where the repository tree does not exist.
+ROOT = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/")
 APP_NAME = "bidnexus-ai"
 PYTHON_WORKSPACES = ("contracts", "ai", "decision", "product/api")
 # Match the active workspace. Override only when deploying to another Modal account.
