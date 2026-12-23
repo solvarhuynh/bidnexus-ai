@@ -1,22 +1,23 @@
-# Backend · FastAPI
+# Backend workspace
 
-Vai trò Full-stack phụ trách điểm vào HTTP, cấu hình, Pydantic contract, PostgreSQL, Docker và tích hợp runtime. Người khởi tạo phụ trách phần nền tảng trong giai đoạn đầu.
+Mỗi workspace có `src/`, `tests/` và `pyproject.toml`. Một lockfile uv ở `backend/` khóa phiên bản cho toàn bộ backend.
 
-| Vị trí | Phạm vi |
+| Vị trí | Mã và quyền sở hữu |
 | --- | --- |
-| [API và probes](src/bidnexus/api/) | Endpoint demo, PDF, health, readiness và kiểm tra ranh giới HTTP. |
-| [Contracts](src/bidnexus/contracts/models.py) | Kiểu dữ liệu và kiểm tra ràng buộc dùng chung. |
-| [PDF](src/bidnexus/documents.py) | Mã đọc PDF do AI/ML phụ trách. |
-| [Decision](src/bidnexus/decision/) | Eligibility, liên danh, Shapley, CP-SAT và mô phỏng do Optimization phụ trách. |
-| [Tests](tests/) | Test đơn vị, contract, HTTP qua ASGI và readiness. |
+| [ai/](ai/README.md) | AI/ML phụ trách `bidnexus_ai`, gồm bộ đọc PDF, truy xuất theo từ khóa và cấu hình thực nghiệm. |
+| [decision-engine/](decision-engine/README.md) | Optimization phụ trách `bidnexus_decision`, gồm liên danh, Shapley, CP-SAT và mô phỏng. |
+| [full-stack/](full-stack/README.md) | Full-stack phụ trách `bidnexus`, gồm FastAPI, PostgreSQL và điều phối các luồng. |
+| [common/](common/src/bidnexus_common/models.py) | Schema Pydantic dùng chung, có test hợp đồng riêng. |
 
-[React/Vite](../frontend/) và [Expo Go](../mobile/) nằm ngang cấp với backend. [Thiết kế web](../frontend/DESIGN.md) ghi lại quy ước UI. [AI/ML](../ai/README.md) quản lý thực nghiệm và bằng chứng. [Decision Engine](../decision-engine/README.md) quản lý thuật toán, giả định và các ca thử.
+FastAPI gọi `bidnexus_ai` và `bidnexus_decision` qua import Python. Cả ba package dùng `bidnexus_common` để chia sẻ kiểu dữ liệu và validation. Docker và Modal cài các workspace thành package, bao gồm bộ đọc PDF được gọi từ một tiến trình Python riêng.
 
-Chạy từ thư mục này bằng Python 3.11 và uv. Biến môi trường local nằm trong một tệp `.env` ở gốc repo.
+Chạy từ `backend/` với Python 3.11. Biến môi trường local nằm trong `.env` ở gốc repo.
 
 ```powershell
-uv sync --locked
-uv run --locked --env-file ../.env python -m uvicorn bidnexus.main:app --reload
+uv sync --locked --all-packages
+uv run --locked --all-packages ruff check .
+uv run --locked --all-packages pytest
+uv run --locked --package bidnexus --env-file ../.env python -m uvicorn bidnexus.main:app --reload
 ```
 
-Kiểm tra cục bộ bằng `uv run --locked ruff check .` và `uv run --locked pytest`. [Cách chạy và deploy](../docs/DEVELOPMENT.md), [hợp đồng API](../docs/ARCHITECTURE.md#hợp-đồng-api) và [lộ trình](../docs/PROGRESS.md#lộ-trình).
+[Cách chạy web, app và deploy](../docs/DEVELOPMENT.md) · [Hợp đồng API](../docs/ARCHITECTURE.md#hợp-đồng-api)

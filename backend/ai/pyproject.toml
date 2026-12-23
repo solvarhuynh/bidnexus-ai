@@ -1,0 +1,9 @@
+[project]
+name = "bidnexus-ai"
+version = "0.1.0"
+requires-python = ">=3.11,<3.12"
+dependencies = ["bidnexus-common", "pydantic>=2,<3", "pypdf>=6,<7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

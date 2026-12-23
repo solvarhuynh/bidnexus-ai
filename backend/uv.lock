@@ -7,6 +7,21 @@ resolution-markers = [
     "sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+members = [
+    "bidnexus",
+    "bidnexus-ai",
+    "bidnexus-common",
+    "bidnexus-decision",
+]
+
+[manifest.dependency-groups]
+dev = [
+    { name = "httpx2", specifier = ">=2.18,<3" },
+    { name = "pytest", specifier = ">=8,<10" },
+    { name = "ruff", specifier = ">=0.11,<1" },
+]
+
 [[package]]
 name = "absl-py"
 version = "2.5.1"
@@ -64,50 +79,80 @@ wheels = [
 [[package]]
 name = "bidnexus"
 version = "0.1.0"
-source = { editable = "." }
+source = { editable = "full-stack" }
 dependencies = [
     { name = "alembic" },
+    { name = "bidnexus-ai" },
+    { name = "bidnexus-common" },
+    { name = "bidnexus-decision" },
     { name = "fastapi" },
-    { name = "ortools" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "pypdf" },
     { name = "python-multipart" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "httpx2" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1,<2" },
+    { name = "bidnexus-ai", editable = "ai" },
+    { name = "bidnexus-common", editable = "common" },
+    { name = "bidnexus-decision", editable = "decision-engine" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "ortools", specifier = ">=9.15,<10" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3,<4" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pydantic-settings", specifier = ">=2,<3" },
-    { name = "pypdf", specifier = ">=6,<7" },
     { name = "python-multipart", specifier = ">=0.0.26,<1" },
     { name = "sqlalchemy", specifier = ">=2,<3" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
-[package.metadata.requires-dev]
-ai = []
-dev = [
-    { name = "httpx2", specifier = ">=2.18,<3" },
-    { name = "pytest", specifier = ">=8,<10" },
-    { name = "ruff", specifier = ">=0.11,<1" },
+[[package]]
+name = "bidnexus-ai"
+version = "0.1.0"
+source = { editable = "ai" }
+dependencies = [
+    { name = "bidnexus-common" },
+    { name = "pydantic" },
+    { name = "pypdf" },
 ]
-optimization = []
-simulation = []
+
+[package.metadata]
+requires-dist = [
+    { name = "bidnexus-common", editable = "common" },
+    { name = "pydantic", specifier = ">=2,<3" },
+    { name = "pypdf", specifier = ">=6,<7" },
+]
+
+[[package]]
+name = "bidnexus-common"
+version = "0.1.0"
+source = { editable = "common" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2,<3" }]
+
+[[package]]
+name = "bidnexus-decision"
+version = "0.1.0"
+source = { editable = "decision-engine" }
+dependencies = [
+    { name = "bidnexus-common" },
+    { name = "ortools" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "bidnexus-common", editable = "common" },
+    { name = "ortools", specifier = ">=9.15,<10" },
+    { name = "pydantic", specifier = ">=2,<3" },
+]
 
 [[package]]
 name = "click"

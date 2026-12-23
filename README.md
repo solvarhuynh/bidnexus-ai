@@ -47,17 +47,20 @@ FastAPI chạy modular monolith; PostgreSQL hiện phục vụ readiness, chưa 
 ## Bố cục repository
 
 ```text
-backend/                # Full-stack · FastAPI, API, Pydantic, tích hợp
-frontend/               # Full-stack · React, Vite, Nginx
-mobile/                 # Full-stack · Expo Go, Android và iOS
-ai/                     # AI/ML · manifest và thiết kế thực nghiệm
-decision-engine/        # Optimization · thiết kế thuật toán và giả định
+backend/                # Python workspace và lockfile dùng chung
+├── ai/                 # AI/ML · src/, tests/, cấu hình thực nghiệm
+├── decision-engine/    # Optimization · src/, tests/, giả định
+├── full-stack/         # Full-stack · src/ FastAPI, tests/ tích hợp
+└── common/             # Hợp đồng Pydantic dùng chung
+frontend/
+├── web/                # React, Vite, Nginx
+└── app/                # Expo Go, Android và iOS
 data/                   # Fixture và generator synthetic
 deploy/                # Modal web deployment
 docs/                  # 3 tài liệu chính và tài nguyên hình ảnh
 ```
 
-Ba vai trò kỹ thuật chia phạm vi sở hữu trong cùng repo. Bộ đọc PDF và thuật toán quyết định chạy trong package `bidnexus` của FastAPI. README của từng vai trò trỏ đến mã thực thi và test.
+Mỗi vai trò có workspace chứa mã và test của mình trong `backend/`. FastAPI gọi bộ đọc PDF từ `bidnexus_ai` và các thuật toán từ `bidnexus_decision`. Cả ba dùng schema từ `bidnexus_common`. [Cách các workspace liên kết](backend/README.md)
 
 ## Chạy local
 
@@ -78,7 +81,7 @@ Phát triển trực tiếp với Python 3.11 + uv và Node.js 22 LTS / 24 LTS; 
 Cài Expo Go tương thích SDK 58 trên điện thoại. Kết nối cùng Wi-Fi với máy phát triển rồi chạy từ gốc repo.
 
 ```powershell
-Set-Location mobile
+Set-Location frontend/app
 npm ci
 npm start
 ```
@@ -102,9 +105,9 @@ CLI trả URL web. Chạy lại lệnh deploy để cập nhật sau khi kiểm 
 
 | Vai trò | Module |
 | --- | --- |
-| Người khởi tạo · AI/ML, tích hợp nền tảng giai đoạn đầu | [AI/ML](ai/README.md) |
-| Optimization | [Decision Engine](decision-engine/README.md) |
-| Full-stack | [Backend](backend/README.md), [Frontend](frontend/), [Mobile](mobile/) |
+| Người khởi tạo · AI/ML, tích hợp nền tảng giai đoạn đầu | [AI/ML](backend/ai/README.md) |
+| Optimization | [Decision Engine](backend/decision-engine/README.md) |
+| Full-stack | [Backend](backend/full-stack/README.md), [Frontend](frontend/web/), [Mobile](frontend/app/) |
 | Kinh tế/BA · xác nhận nghiệp vụ và giả định | Phối hợp ngoài repo |
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md): các luồng, API, data contracts và quyết định kiến trúc.

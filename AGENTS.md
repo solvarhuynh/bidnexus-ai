@@ -11,8 +11,8 @@
 
 ## Quyền sở hữu
 
-- Người khởi tạo phụ trách [AI/ML](ai/README.md), bao gồm mã đọc PDF tại `backend/src/bidnexus/documents.py`. Nhóm Optimization phụ trách [Decision Engine](decision-engine/README.md) và mã thuật toán tại `backend/src/bidnexus/decision/`. Nhóm Full-stack phụ trách [API FastAPI](backend/README.md), [web React](frontend/) và [app Expo](mobile/). Trong giai đoạn nền tảng, người khởi tạo tích hợp cả ba. Thành viên Kinh tế/BA phối hợp ngoài repo.
-- Đặt code, test, cấu hình và tài liệu riêng cạnh phần sở hữu. Đặt lịch sử riêng trong `CHANGELOG.md` của module khi có, giữ mốc và tác giả. Tài liệu kiến trúc, fixture dùng chung, Compose, `.env.example`, Makefile và CI phục vụ cả repo. Khi đổi đường dẫn, cập nhật mọi điểm tiêu thụ trong cùng thay đổi.
+- Người khởi tạo phụ trách [AI/ML](backend/ai/README.md), bao gồm mã đọc PDF tại `backend/ai/src/bidnexus_ai/documents.py`. Nhóm Optimization phụ trách [Decision Engine](backend/decision-engine/README.md) và mã thuật toán tại `backend/decision-engine/src/bidnexus_decision/`. Nhóm Full-stack phụ trách [API FastAPI](backend/full-stack/README.md), [web React](frontend/web/) và [app Expo](frontend/app/). Trong giai đoạn nền tảng, người khởi tạo tích hợp cả ba. Thành viên Kinh tế/BA phối hợp ngoài repo.
+- Mỗi workspace có `src/`, `tests/` và `pyproject.toml`. FastAPI ghép các package theo dependency trong uv workspace tại `backend/`. Đặt schema dùng chung trong `backend/common/`. Đặt code, test, cấu hình và tài liệu riêng cạnh phần sở hữu. Đặt lịch sử riêng trong `CHANGELOG.md` của module khi có, giữ mốc và tác giả. Tài liệu kiến trúc, fixture dùng chung, Compose, `.env.example`, Makefile và CI phục vụ cả repo. Khi đổi đường dẫn, cập nhật mọi điểm tiêu thụ trong cùng thay đổi.
 
 ## Luồng nghiệp vụ dự kiến
 

@@ -2,8 +2,13 @@
 !backend
 !backend/pyproject.toml
 !backend/uv.lock
-!backend/src
-!backend/src/**
+!backend/ai
+!backend/common
+!backend/decision-engine
+!backend/full-stack
+!backend/*/pyproject.toml
+!backend/*/src
+!backend/*/src/**
 **/__pycache__
 **/*.pyc
 !data
