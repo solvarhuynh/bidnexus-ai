@@ -64,6 +64,115 @@
       }
     ]
   },
+  "risk": {
+    "staff_capacity": 12,
+    "weeks": [
+      "2027-01-04",
+      "2027-01-11",
+      "2027-01-18"
+    ],
+    "bid_cost_vnd": 2000000,
+    "price_curve": [
+      {
+        "id": "high",
+        "price_ratio_bps": 9500,
+        "win_probability_bps": 1800
+      },
+      {
+        "id": "mid",
+        "price_ratio_bps": 8800,
+        "win_probability_bps": 3200
+      },
+      {
+        "id": "low",
+        "price_ratio_bps": 8000,
+        "win_probability_bps": 4800
+      }
+    ],
+    "backup_cost_per_person_week_vnd": 9000000,
+    "overflow_penalty_vnd": 30000000,
+    "tenders": [
+      {
+        "id": "G1",
+        "budget_vnd": 300000000,
+        "cost_vnd": 210000000,
+        "staff": 4,
+        "weeks": [
+          "2027-01-04",
+          "2027-01-11"
+        ]
+      },
+      {
+        "id": "G2",
+        "budget_vnd": 420000000,
+        "cost_vnd": 300000000,
+        "staff": 5,
+        "weeks": [
+          "2027-01-04",
+          "2027-01-11"
+        ]
+      },
+      {
+        "id": "G3",
+        "budget_vnd": 260000000,
+        "cost_vnd": 180000000,
+        "staff": 3,
+        "weeks": [
+          "2027-01-04"
+        ]
+      },
+      {
+        "id": "G4",
+        "budget_vnd": 500000000,
+        "cost_vnd": 370000000,
+        "staff": 6,
+        "weeks": [
+          "2027-01-11",
+          "2027-01-18"
+        ]
+      },
+      {
+        "id": "G5",
+        "budget_vnd": 350000000,
+        "cost_vnd": 245000000,
+        "staff": 4,
+        "weeks": [
+          "2027-01-11",
+          "2027-01-18"
+        ]
+      },
+      {
+        "id": "G6",
+        "budget_vnd": 240000000,
+        "cost_vnd": 170000000,
+        "staff": 4,
+        "weeks": [
+          "2027-01-04",
+          "2027-01-18"
+        ]
+      },
+      {
+        "id": "G7",
+        "budget_vnd": 380000000,
+        "cost_vnd": 270000000,
+        "staff": 5,
+        "weeks": [
+          "2027-01-18"
+        ]
+      },
+      {
+        "id": "G8",
+        "budget_vnd": 280000000,
+        "cost_vnd": 200000000,
+        "staff": 4,
+        "weeks": [
+          "2027-01-04",
+          "2027-01-11",
+          "2027-01-18"
+        ]
+      }
+    ]
+  },
   "cases": [
     {
       "id": "CASE-01",

@@ -17,6 +17,8 @@ tenders/
 └── manifest.csv                    # ma_tbmt, link, ngày tải, tỉnh, lĩnh vực, giá gói, người gắn nhãn, split
 ```
 
+Bản tải từ nút webform E-GP là PDF. Khi chỉ có bản xuất này, `pdf_path` và `webform_path` cùng chỉ vào PDF. Tệp `v<n>.source.json` cạnh PDF ghi URL, phiên bản, checksum và trạng thái quyền sử dụng. Nhãn đang chờ duyệt chéo lưu cục bộ ở `artifacts/tender-review/<ma_tbmt>/labels.draft.jsonl`.
+
 Mỗi dòng nhãn có các trường tương ứng `VerifiedRequirement` trong `contracts/`: `page_number`, `evidence_text` (chép nguyên văn), `requirement_type`, `operator`, `threshold`, `unit`, `mandatory`, `applicability`. Có thêm `restrictive` (true/false/null) cho bộ phát hiện điều khoản hạn chế cạnh tranh.
 
 ## Quy tắc

@@ -1,6 +1,6 @@
 # Căn cứ dữ liệu và kế hoạch thu thập
 
-Ngày truy cập: 23/12/2026. Từng dòng trong CSV có link cụ thể để xem lại. Chưa truy cập được file gốc hoặc trường bị hạn chế; tuyệt đối không suy diễn.
+Ngày truy cập: 23/12/2026. Từng dòng trong CSV có link cụ thể để xem lại. Các PDF đã thu và trường đang chờ truy cập được ghi trong [kế hoạch Đợt C](../docs/plan.md#đợt-c--tích-hợp-dịch-vụ-và-thu-dữ-liệu).
 
 ## 1. Nguồn ưu tiên
 
@@ -41,7 +41,7 @@ Phỏng vấn theo guide.md. Ghi số đã phỏng vấn và số có bằng ch�
 
 ## 5. Khi vấn đáp
 - “Mẫu ban đầu có 8 gói thực tế, 23 lượt độc lập, 8 thắng và 15 thua; đối chiếu ba loại trang công khai, có mã và URL theo dòng. Chúng tôi chưa sở hữu 300 gói.”
-- “Chúng tôi chưa có giá của từng nhà thầu tại thời điểm mở vì bị hạn chế truy cập. Giá trúng lấy từ KQLCNT, không dùng làm feature dự báo trước thầu.”
+- “Chúng tôi đã đối chiếu giá mở thầu của 3 gói trên E-GP. Giá trúng trong KQLCNT là dữ liệu hậu kiểm.”
 - “Hồ sơ TNH công khai giúp thử đọc điều khoản trang 15, 42–43, 47, 60. Đây là HSMT doanh nghiệp để thử pipeline, không thay thế 30 E-HSMT đã gắn nhãn. Phần webform cần thu riêng theo mẫu hồ sơ áp dụng.”
 - “Dữ liệu vận hành của doanh nghiệp cần xin phép; nếu demo dùng giả định, chúng tôi ghi rõ synthetic và không công bố như kết quả đo.”
 - “Số liệu 2025 về toàn bộ hệ thống không đại diện trực tiếp ngành vệ sinh. TAM/SAM/SOM cần xác minh từ dữ liệu ngành và phỏng vấn, chưa chốt số.”

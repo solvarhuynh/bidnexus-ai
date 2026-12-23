@@ -34,7 +34,7 @@ SOURCES: list[tuple[str, str, str, str, str]] = [
     ("legal", "external/legal/luat-dau-thau-22-2023.pdf",
      "https://phapluatviet.vn/wp-content/uploads/2025/01/LUAT-DAU-THAU-2023.pdf",
      "Văn bản QPPL (không thuộc đối tượng bảo hộ quyền tác giả); bản sao bên thứ ba",
-     "Điều 16 điểm k, Điều 44 khoản 3"),
+     "Điều 16 khoản 6 điểm k, Điều 44 khoản 3"),
     ("legal", "external/legal/nd-214-2025.pdf",
      "https://cdn.thuvienphapluat.vn/phap-luat/2022-2/NTMH/04082025/nghi-dinh-214.pdf",
      "Văn bản QPPL; bản sao bên thứ ba", "Quy trình lựa chọn nhà thầu, kiến nghị"),
