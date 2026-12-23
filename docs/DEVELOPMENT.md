@@ -1,6 +1,6 @@
 # Phát triển và vận hành
 
-Tài liệu này là nơi tra cứu cách chạy, triển khai, dữ liệu, đánh giá và bảo mật. [README](../README.md) là điểm bắt đầu; [kiến trúc](ARCHITECTURE.md) ghi hợp đồng; [tiến độ](PROGRESS.md) ghi bằng chứng và lộ trình.
+Tài liệu này là nơi tra cứu cách chạy, triển khai, dữ liệu, đánh giá và bảo mật. [README](../README.md) là điểm bắt đầu; [kiến trúc](ARCHITECTURE.md) ghi hợp đồng; [tiến độ](PROGRESS.md) ghi bằng chứng và kế hoạch tích hợp hiện tại.
 
 ## Chạy local
 
@@ -12,7 +12,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 docker compose up --build --wait
 ```
 
-Mở `http://127.0.0.1:8080`; backend `/docs` ở cổng 8000. `/health` kiểm tiến trình, `/ready` kiểm PostgreSQL bằng `SELECT 1`. PostgreSQL chưa lưu nghiệp vụ. Dừng bằng `docker compose down`; giữ mật khẩu phù hợp volume đã có.
+Mở `http://127.0.0.1:8080`; backend `/docs` ở cổng 8000. `/health` kiểm tiến trình, `/ready` kiểm PostgreSQL bằng `SELECT 1`. Workspace lưu tender, evidence và scenario trong PostgreSQL khi chạy Compose. Dừng bằng `docker compose down`; giữ mật khẩu phù hợp volume đã có.
 
 Repo dùng một `.env` ở thư mục gốc cho cấu hình local và `.env.example` làm mẫu cho Git. `GEMINI_API_KEY` là khóa dùng chung; `GEMINI_OCR_API_KEY` và `GEMINI_LIVE_CONTROL_API_KEY` dành cho hai luồng cần khóa riêng. Cả ba biến có thể để trống. Compose chỉ truyền chúng vào backend. Các luồng demo hiện tại chưa gọi Gemini.
 
@@ -31,13 +31,15 @@ npm ci
 npm run dev
 ```
 
+Workspace local lưu vào PostgreSQL nếu đã cấu hình, nếu không dùng SQLite tại `artifacts/bidnexus-workspace.sqlite3` tương đối với thư mục khởi động. Có thể đặt `WORKSPACE_DB_PATH` để dùng đường dẫn riêng. Cùng URL/host và hồ sơ trình duyệt giữ cookie phiên. Xóa cookie sẽ mất quyền truy cập các bản ghi của phiên đó.
+
 Vite mặc định gọi backend `127.0.0.1:8000`; cấu hình `BIDNEXUS_BACKEND_URL` nếu đổi địa chỉ. Khi dùng PostgreSQL ngoài Compose, điền địa chỉ và thông tin kết nối tương ứng vào `.env`. Sau khi đổi thư mục, nếu launcher `.venv` giữ đường dẫn cũ, tạo lại môi trường bằng `uv venv --clear` rồi `uv sync --locked --all-packages`.
 
 ## Expo Go
 
 Từ `frontend/app`, chạy `npm ci` rồi `npm start` để mở Metro. Dùng Expo Go tương thích SDK 58 trên điện thoại cùng Wi-Fi và quét QR của Metro. Giữ terminal chạy trong lúc dùng app. Sau khi thay đổi mạng, quét lại QR mới. Nếu máy đang chạy một phiên Metro cho app này, có thể dùng luôn địa chỉ `exp://` của phiên đó.
 
-Ứng dụng native gọi API HTTPS của Modal trong `api.ts`. Tổng quan dùng danh mục vừa tính. Kịch bản cho phép thay nhân sự, tăng chi phí B theo bước 10 triệu đồng và ép chọn gói. Liên danh tính lại khi Y hoặc Z rút. Hồ sơ đọc PDF mẫu hoặc gửi PDF thử nghiệm tối đa 5 MiB lên server. Các lựa chọn chỉ giữ trong phiên. Expo Go chạy qua Metro trên máy phát triển.
+Ứng dụng native gọi API HTTPS của Modal trong `api.ts`. Tổng quan dùng danh mục vừa tính. Kịch bản cho phép thay nhân sự, tăng chi phí B theo bước 10 triệu đồng và ép chọn gói. Liên danh tính lại khi Y hoặc Z rút. Hồ sơ đọc PDF mẫu hoặc gửi PDF thử nghiệm tối đa 5 MiB lên server. Workflow workspace web dùng session local, còn app native hiện vẫn tập trung vào demo synthetic. Expo Go chạy qua Metro trên máy phát triển.
 
 ```powershell
 npm run typecheck
@@ -85,14 +87,14 @@ uv export --locked --package bidnexus --no-dev --no-emit-workspace --no-hashes -
 
 Web dùng CPU 1 core, RAM 1 GiB, tối đa 2 container và tự thu về 0 khi không hoạt động; không có GPU hay Volume. Cold start có thể cần chờ. Khi đổi tài khoản hoặc URL, đặt `$env:BIDNEXUS_PUBLIC_ORIGIN` bằng HTTPS origin chính xác trước khi deploy, rồi chạy smoke trên URL mới. Origin gồm hậu tố vùng như `.us-east.modal.run`; không dùng URL đoán. Muốn thử `modal serve`, lấy URL preview rồi đặt origin preview tương ứng và khởi động lại; bản deploy hiện tại mặc định chỉ nhận browser POST từ URL production.
 
-Bản web là demo synthetic, không có tài khoản người dùng hoặc lưu trạng thái nghiệp vụ bền vững. Chỉ sử dụng PDF thử nghiệm phi nhạy cảm theo khả năng upload được cấu hình. Không đặt Modal token vào repo hoặc frontend. Readiness PostgreSQL có thể chưa cấu hình trong chế độ demo; `/health` và API synthetic vẫn là phép kiểm chức năng.
+Bản web đã triển khai trên Modal phục vụ demo synthetic. Workflow workspace của bản tích hợp chạy local. Khi backend của bản tích hợp chạy với `DEMO_PUBLIC_ORIGIN`, các route lưu tender và scenario trả `WORKSPACE_LOCAL_ONLY`. Chỉ sử dụng PDF thử nghiệm phi nhạy cảm theo khả năng upload được cấu hình. Không đặt Modal token vào repo hoặc frontend. Readiness PostgreSQL có thể chưa cấu hình trong chế độ demo; `/health` và API synthetic vẫn là phép kiểm chức năng.
 
 Fine-tuning là tác vụ riêng ở mốc sau: xác nhận dataset/split, model license, GPU và ngân sách; dùng Volume riêng cho checkpoint, manifest và cấu hình resume. Lệnh deploy web hiện tại không huấn luyện mô hình.
 
 ## Dữ liệu và quyền sử dụng
 
 
-Prototype có fixture nghiệm thu A/B/C và X/Y/Z, một PDF mẫu và bộ sinh theo seed cho 20 doanh nghiệp, 8 gói thầu và 5 ca stress. Xem cách tái tạo tại [data/README.md](../data/README.md). Chưa thu HSMT hay dữ liệu doanh nghiệp thật trong repo. Mục tiêu M1 gồm 5–10 HSMT có quyền sử dụng, tập nhãn điều khoản, cặp query–evidence và kiểm tra dữ liệu synthetic theo giả định nghiệp vụ.
+Repo có fixture nghiệm thu A/B/C và X/Y/Z, PDF mẫu có thể xác minh trực tiếp và bộ sinh theo seed cho 20 doanh nghiệp, 8 gói thầu và 5 ca stress. Xem cách tái tạo tại [data/README.md](../data/README.md). Chưa thu HSMT hay dữ liệu doanh nghiệp thật trong repo. Mục tiêu pilot gồm 5–10 HSMT có quyền sử dụng, tập nhãn điều khoản, cặp query–evidence và kiểm tra dữ liệu synthetic theo giả định nghiệp vụ.
 
 1. Tra cứu EGP qua chức năng được phép. Đối chiếu mã thông báo và phiên bản mới nhất. Ghi nhận nguồn và quyền tái sử dụng trước khi tải, chia sẻ hoặc gửi nhà cung cấp OCR. Thông báo công khai được ghi đúng loại nguồn.
 2. Lưu bản gốc private với manifest có source_type, source_url (nếu có), collected_at, document_version, checksum, usage_permission, synthetic, verification_status. Lưu seed và phiên bản generator cho dữ liệu giả lập. Ghi lại tình trạng quyền và loại bỏ bản trùng theo ID, phiên bản và checksum.
@@ -106,7 +108,7 @@ HSMT, hồ sơ năng lực thật, model và vector index lưu ngoài Git. Tách
 ## Đánh giá
 
 
-M0 chưa có dataset gắn nhãn hay kết quả benchmark. Định nghĩa run manifest gồm run ID, commit, môi trường, seed, dataset/split manifest, model/checkpoint, cấu hình, thời gian và đường dẫn kết quả. Đo các biến thể trên cùng tập test giữ riêng theo hồ sơ. Lưu kết quả thô để truy lại lỗi theo trang. Chỉ báo chỉ số đã chạy và phân biệt tập thật với synthetic.
+Pilot với HSMT được cấp quyền chưa có tập nhãn hay kết quả benchmark. Định nghĩa run manifest gồm run ID, commit, môi trường, seed, dataset/split manifest, model/checkpoint, cấu hình, thời gian và đường dẫn kết quả. Đo các biến thể trên cùng tập test giữ riêng theo hồ sơ. Lưu kết quả thô để truy lại lỗi theo trang. Chỉ báo chỉ số đã chạy và phân biệt tập thật với synthetic.
 
 | Nhiệm vụ | Biến thể | Metrics |
 | --- | --- | --- |
@@ -117,7 +119,18 @@ M0 chưa có dataset gắn nhãn hay kết quả benchmark. Định nghĩa run m
 | Tối ưu | Greedy, brute force quy mô nhỏ, CP-SAT | Vi phạm ràng buộc, objective, solver status, solve time |
 | Mô phỏng | Baseline lịch cố định, kịch bản có seed và phân tích độ nhạy | Tái lập, phân phối chi phí, thiếu tài nguyên, tỷ lệ đạt SLA |
 
-Đo recall điều khoản bắt buộc ≥95%, citation accuracy ≥90%, 0 vi phạm ràng buộc cứng và p95 tính lại <3 giây như mục tiêu tham chiếu proposal. Công bố cỡ mẫu, phần cứng và cấu hình cùng kết quả, kèm giới hạn của mẫu. Đưa trường hợp thiếu căn cứ sang duyệt tay.
+Các ngưỡng recall điều khoản bắt buộc ≥95%, citation accuracy ≥90% và p95 tính lại <3 giây là mục tiêu tham chiếu, chưa phải kết quả. Bảng trạng thái chỉ ghi `NOT MEASURED` khi chưa có ground truth hoặc người thử nghiệm. Công bố cỡ mẫu, phần cứng, cấu hình và dữ liệu cùng kết quả. Đưa trường hợp thiếu căn cứ sang duyệt tay.
+
+### Đo technical metrics của workflow hiện tại
+
+Ca integration synthetic in ra JSON có thời gian xử lý PDF, throughput upload tuần tự, thời gian tính và tính lại, thời gian tối ưu, giá sàn trước/sau và số vi phạm ràng buộc được kiểm:
+
+```powershell
+Set-Location backend
+uv run --locked --all-packages pytest -q -s full-stack/tests/integration/test_workspace_api.py::test_workload_changes_portfolio_approval_export_and_restart
+```
+
+Các số này chỉ mô tả máy chạy test, PDF synthetic và SQLite/TestClient. Khi có corpus được cấp quyền, lưu cùng run manifest, commit, seed và môi trường. Để so sánh manual screening với AI-assisted screening, chọn cùng tập HSMT và cùng tiêu chí. Reviewer thủ công ghi thời gian, nhãn điều khoản, trang và lý do. Luồng trợ lý ghi cùng trường cộng với thời gian model, rồi đối chiếu mandatory-clause recall, extraction accuracy, citation accuracy, tỷ lệ cần sửa và thời gian duyệt. Chia theo document/tender, giữ các phiên bản cùng gói trong một split và không dùng kết quả synthetic thay cho ground truth thật.
 
 
 ## Skill cho ML và hệ thống
@@ -183,7 +196,7 @@ Không chọn `ml-pipeline-workflow` ở revision WS trên vì chỉ có `SKILL.
 
 Prototype có chế độ local bằng Compose và public demo synthetic bằng Modal. Compose bind cổng backend/frontend vào loopback, giữ PostgreSQL trong mạng nội bộ và đọc secret từ môi trường. Readiness chỉ phản hồi trạng thái tổng quát, kiểm DB bằng câu lệnh `SELECT 1` cố định. Modal chưa cấu hình PostgreSQL nên `/ready` trả 503 với trạng thái `not_configured`; đây không phải phép kiểm sức khỏe của luồng demo. Yêu cầu POST từ trình duyệt bị giới hạn origin chính xác, còn mọi response demo đặt `Cache-Control: no-store`. UI hiển thị văn bản PDF qua React; Nginx và ASGI static host đều có Content Security Policy.
 
-PDF được đọc trong bộ nhớ theo request. Parser chạy ở tiến trình con, có giới hạn kích thước, số trang, lượng văn bản, thời gian, số lượt đồng thời và bộ nhớ trên Linux. Ứng dụng bỏ qua tên tệp khi xử lý. Tài liệu chỉ đi qua bộ đọc và tra cứu từ khóa, các gợi ý giữ trạng thái `UNVERIFIED`. Tính lại kịch bản dùng fixture và không đẩy dữ liệu đi dịch vụ ngoài. Rule engine loại ứng viên thiếu consent phù hợp và backend giữ ràng buộc dù có force-select.
+PDF được đọc trong bộ nhớ theo request. Parser chạy ở tiến trình con, có giới hạn kích thước, số trang, lượng văn bản, thời gian, số lượt đồng thời và bộ nhớ trên Linux. Ứng dụng bỏ qua tên tệp khi xử lý. Workflow workspace lưu page evidence và requirement version trong local store, còn các gợi ý vẫn giữ trạng thái `UNVERIFIED` cho đến khi người dùng xác minh. Các route demo cũ vẫn dùng fixture để regression. Rule engine loại ứng viên thiếu consent phù hợp và backend giữ ràng buộc dù có force-select.
 
 Phạm vi review gồm biên upload, request kịch bản, nguồn dữ liệu, ràng buộc consent, lockfiles và smoke public demo. Tiến trình parser vẫn chạy cùng user hệ thống. Trước khi tiếp nhận dữ liệu nghiệp vụ thật cần hoàn thiện các kiểm soát dưới đây.
 

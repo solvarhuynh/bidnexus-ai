@@ -17,6 +17,7 @@ dist/
 /data/synthetic/*
 !/data/synthetic/*.json
 /artifacts/
+/backend/artifacts/
 /GUIDE.md
 /.playwright-mcp/
 .expo/

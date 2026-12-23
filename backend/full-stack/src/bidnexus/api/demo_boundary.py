@@ -1,3 +1,4 @@
+import asyncio
 from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -7,6 +8,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 DEMO_PREFIX = "/api/v1/demo"
 SCENARIO_PATH = DEMO_PREFIX + "/recalculate"
 SCENARIO_MAX_BYTES = 16 * 1024
+WORKSPACE_PREFIX = DEMO_PREFIX + "/workspace"
+WORKSPACE_MAX_BYTES = 256 * 1024
 
 
 class DemoBoundary:
@@ -53,31 +56,40 @@ class DemoBoundary:
                     send_private,
                 )
                 return
-        # FastAPI submits the trailing-slash variant through a redirect.
-        if scope["path"].rstrip("/") != SCENARIO_PATH:
+        path = scope["path"].rstrip("/")
+        media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        workspace_json = path.startswith(WORKSPACE_PREFIX + "/") and (
+            "/scenarios" in path or media_type == "application/json"
+            or path.endswith(("/verify", "/review", "/requirements"))
+        )
+        if path != SCENARIO_PATH and not workspace_json:
             await self.app(scope, receive, send_private)
             return
-        if headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        if media_type != "application/json":
             await JSONResponse({"detail": "JSON_REQUIRED"}, 415)(scope, receive, send_private)
             return
 
         source = receive
         body = bytearray()
-        while True:
-            message = await source()
-            if message["type"] == "http.disconnect":
-                return
-            part = message.get("body", b"")
-            if len(body) + len(part) > SCENARIO_MAX_BYTES:
-                await JSONResponse({"detail": "REQUEST_TOO_LARGE"}, 413)(
-                    scope,
-                    receive,
-                    send_private,
-                )
-                return
-            body.extend(part)
-            if not message.get("more_body", False):
-                break
+        limit = WORKSPACE_MAX_BYTES if workspace_json else SCENARIO_MAX_BYTES
+        try:
+            async with asyncio.timeout(10):
+                while True:
+                    message = await source()
+                    if message["type"] == "http.disconnect":
+                        return
+                    part = message.get("body", b"")
+                    if len(body) + len(part) > limit:
+                        await JSONResponse({"detail": "REQUEST_TOO_LARGE"}, 413)(
+                            scope, receive, send_private,
+                        )
+                        return
+                    body.extend(part)
+                    if not message.get("more_body", False):
+                        break
+        except TimeoutError:
+            await JSONResponse({"detail": "REQUEST_TIMEOUT"}, 408)(scope, receive, send_private)
+            return
 
         pending: Message | None = {"type": "http.request", "body": bytes(body), "more_body": False}
 

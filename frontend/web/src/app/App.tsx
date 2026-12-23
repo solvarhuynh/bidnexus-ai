@@ -12,10 +12,12 @@ import { Failure, LoadingState, Panel } from './ui'
 import { NavIcon } from './NavIcon'
 import { Overview } from './Overview'
 import { GlassLink } from './glass'
+import { Workflow } from './Workflow'
 
 const pages = [
-  ['overview', 'Tổng quan'],
-  ['tenders', 'Hồ sơ thầu'],
+  ['workspace', 'Không gian đấu thầu'],
+  ['overview', 'Dữ liệu mẫu'],
+  ['tenders', 'Đọc PDF mẫu'],
   ['companies', 'Doanh nghiệp'],
   ['consortium', 'Liên danh'],
   ['simulation', 'Mô phỏng'],
@@ -65,6 +67,8 @@ function SystemStatus() {
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, getHash)
   const [id, title] = pages.find(([key]) => key === hash) ?? pages[0]
+  const workspace = id === 'workspace'
+  const navigation = workspace ? pages.slice(0, 2) : pages
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -75,12 +79,12 @@ export function App() {
   const [formVersion, setFormVersion] = useState(0)
   const [history, setHistory] = useState<Comparison[]>([])
   const catalog = useQuery({
-    queryKey: ['demo-catalog'], queryFn: ({ signal }) => fetchCatalog(signal), staleTime: Infinity,
+    enabled: !workspace, queryKey: ['demo-catalog'], queryFn: ({ signal }) => fetchCatalog(signal), staleTime: Infinity,
   })
   const defaults = catalog.data?.defaults
   const baseline = useQuery({
     queryKey: ['demo-baseline', defaults, catalog.data?.dataset.version],
-    enabled: !!defaults && id !== 'tenders' && id !== 'companies',
+    enabled: !workspace && !!defaults && id !== 'tenders' && id !== 'companies',
     queryFn: ({ signal }) => {
       if (!defaults) throw new Error('Chưa tải được giả định cơ sở.')
       return calculate(defaults, signal)
@@ -104,7 +108,9 @@ export function App() {
   }
 
   let content
-  if (id === 'tenders') {
+  if (workspace) {
+    content = <Workflow />
+  } else if (id === 'tenders') {
     content = <Documents />
   } else if (catalog.isError || !data) {
     content = catalog.isError ? <Failure message={catalog.error.message} retry={() => { void catalog.refetch() }} /> :
@@ -165,7 +171,7 @@ export function App() {
       }}>Chuyển đến nội dung</a>
       <aside className="sidebar">
         <div className="brand-row">
-          <a className="brand" href="#overview" aria-label="BidNexus AI" onClick={() => setMenu(false)}>
+          <a className="brand" href="#workspace" aria-label="BidNexus AI" onClick={() => setMenu(false)}>
             <img src="/favicon.svg" alt="" width="32" height="32" />
             <span>BidNexus AI</span>
           </a>
@@ -174,7 +180,7 @@ export function App() {
             onClick={() => setMenu(!menu)}><NavIcon name={menu ? 'close' : 'menu'} /></button>
         </div>
         <nav id="module-navigation" aria-label="Các phân hệ">
-          {pages.map(([key, label]) => (
+          {navigation.map(([key, label]) => (
             <a key={key} href={'#' + key} aria-label={label} title={label}
               onClick={() => setMenu(false)} aria-current={id === key ? 'page' : undefined}>
               {id === key && <m.i className="nav-selection" layoutId="navigation" transition={spring} />}
@@ -189,11 +195,11 @@ export function App() {
       </aside>
       <main id="main-content" tabIndex={-1}>
         <div className="page-heading">
-          <div><span className="demo-label">Dữ liệu giả lập</span><h1>{title}</h1></div>
-          <GlassLink className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
+          <div>{!workspace && <span className="demo-label">Dữ liệu giả lập</span>}<h1>{title}</h1></div>
+          {!workspace && <GlassLink className="button" href={id === 'live-control' ? '#portfolio' : '#live-control'}>
             <NavIcon name={id === 'live-control' ? 'portfolio' : 'live-control'} />
             {id === 'live-control' ? 'Danh mục' : 'Thử kịch bản'}
-          </GlassLink>
+          </GlassLink>}
         </div>
         <m.div key={id} className="stack page-view" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: .22, ease: [.23, 1, .32, 1] }}>

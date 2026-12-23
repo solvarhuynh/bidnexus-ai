@@ -37,6 +37,45 @@ class OperationEstimate(Contract):
     cost_distribution: str
 
 
+class CostRisk(Contract):
+    seed: int
+    cost_variation_bps: int
+    samples: int
+    distribution: str
+    p10_vnd: int
+    p50_vnd: int
+    p90_vnd: int
+
+
+def _sample_costs(cost: int, seed: int, radius: int, samples: int) -> list[int]:
+    rng = Random(seed)
+    return sorted(
+        (cost * (10_000 + rng.randint(-radius, radius)) + 5000) // 10_000
+        for _ in range(samples)
+    )
+
+
+def _median(costs: list[int]) -> int:
+    return (costs[(len(costs) - 1) // 2] + costs[len(costs) // 2] + 1) // 2
+
+
+def _distribution(radius: int) -> str:
+    return "uniform_integer_bps_on_nominal_cost" if radius else "fixed_cost"
+
+
+def estimate_cost_risk(cost: int, seed: int, radius: int, samples: int) -> CostRisk:
+    costs = _sample_costs(cost, seed, radius, samples)
+    return CostRisk(
+        seed=seed,
+        samples=samples,
+        cost_variation_bps=radius,
+        distribution=_distribution(radius),
+        p10_vnd=costs[(len(costs) + 9) // 10 - 1],
+        p50_vnd=_median(costs),
+        p90_vnd=costs[(len(costs) * 9 + 9) // 10 - 1],
+    )
+
+
 def simulate(request: SimulationInput) -> OperationEstimate:
     """Estimate capacity and sample a bounded cost fluctuation for this assumption set."""
     capacity = request.staff * request.unit_capacity_per_person_hour
@@ -54,14 +93,8 @@ def simulate(request: SimulationInput) -> OperationEstimate:
         + request.workload_units * request.cost_per_workload_unit_vnd
         + shortage * request.shortage_penalty_per_unit_vnd
     )
-    rng = Random(request.seed)
     radius = request.cost_variation_bps
-    costs = sorted(
-        (nominal_cost * (10_000 + rng.randint(-radius, radius)) + 5000) // 10_000
-        for _ in range(request.samples)
-    )
-    # For an even sample count, round the mean of the two middle VND values up.
-    median_cost = (costs[(len(costs) - 1) // 2] + costs[len(costs) // 2] + 1) // 2
+    costs = _sample_costs(nominal_cost, request.seed, radius, request.samples)
     return OperationEstimate(
         assumptions=request,
         capacity_units_per_hour=capacity,
@@ -69,7 +102,7 @@ def simulate(request: SimulationInput) -> OperationEstimate:
         shortage_units=shortage,
         meets_sla=shortage == 0,
         min_cost_vnd=costs[0],
-        median_cost_vnd=median_cost,
+        median_cost_vnd=_median(costs),
         max_cost_vnd=costs[-1],
-        cost_distribution="uniform_integer_bps_on_nominal_cost" if radius else "fixed_cost",
+        cost_distribution=_distribution(radius),
     )

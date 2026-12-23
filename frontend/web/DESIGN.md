@@ -2,6 +2,10 @@
 
 Tài liệu này ghi lựa chọn đang dùng, cách triển khai và những lỗi đã gặp khi làm mới web. Mã trong `src/app/` là nguồn xác định hành vi; bằng chứng kiểm thử và bản deploy ở [PROGRESS.md](../../docs/PROGRESS.md).
 
+## Workspace nghiệp vụ
+
+Tại `/#workspace`, giao diện theo thứ tự hồ sơ và bằng chứng, phương án vận hành, danh mục và duyệt. Các bước đọc chung tender ID và scenario version qua API. Giữ cảnh báo `UNKNOWN`, lý do chọn hoặc loại, tuần thiếu nguồn lực, dự toán và trạng thái duyệt gần số liệu liên quan. Đưa các trường định mức và giả định mở rộng vào nhóm riêng. Khi đổi workload, so hai phiên bản bằng các thẻ cùng chiều rộng. Bản xem trước chỉ được tải DOCX sau khi phiên bản đã duyệt. [Workspace UI](src/app/Workflow.tsx) · [Kịch bản kiểm giao diện](../../docs/PROGRESS.md#demo-xuyên-suốt-trên-web-local)
+
 ## 1. Thứ làm giao diện tốt lên
 
 Không gian làm việc dùng nền xám trắng, xanh lá đậm và một điểm nhấn chất lỏng ở khối lợi nhuận. Các quầng xanh xám tròn nằm sau nội dung để lớp kính có nền lấy mẫu. Bảng và thẻ dữ liệu giữ nền đặc. Kính dành cho lớp điều hướng và điều khiển nổi để người xem nhận ra thứ có thể thao tác.
@@ -82,8 +86,8 @@ Không thêm hiệu ứng xuất hiện lại trên mọi card khi chuyển tran
 2. Hoàn thiện bố cục tĩnh và nội dung ngắn gọn với dữ liệu demo. Kiểm mobile, trạng thái chờ/lỗi/không khả thi.
 3. Thêm vật liệu, viền và bóng theo lớp. Đặt một điểm nhấn thị giác phù hợp sản phẩm.
 4. Thêm chuyển động vào thay đổi trạng thái. Ưu tiên transform/opacity và xử lý thao tác liên tục, chuột rời, touch, bàn phím.
-5. Chạy lint, typecheck, build và audit React. Thử browser ở 390/820/1440 px, menu Escape, tab, form tính lại và PDF.
-6. Deploy, chạy HTTP smoke và thao tác trên bản cloud. Chụp lại ảnh ổn định, ghi commit cùng bằng chứng vào PROGRESS.
+5. Chạy lint, typecheck và build. Thử browser ở 390/820/1440 px, menu Escape, tab, PDF tải lên, tính lại và duyệt/xuất.
+6. Kiểm qua Nginx trên Compose và cập nhật ảnh nếu đã đổi luồng màn hình. Khi được giao deploy Modal, chạy smoke synthetic trên URL mới và ghi bằng chứng riêng trong PROGRESS.
 
 Tôn trọng giảm chuyển động, tăng tương phản và giảm trong suốt. Có CSS nền đặc khi không hỗ trợ backdrop filter. `useReducedMotion` trong phiên bản Motion hiện dùng đọc tùy chọn lúc khởi tạo; tải lại trang sau khi đổi tùy chọn hệ thống. Đã kiểm chế độ giảm chuyển động và tăng tương phản qua trình duyệt. Kiểm trực tiếp tùy chọn giảm trong suốt trên hệ điều hành và đo độ mượt trên thiết bị yếu còn chờ.
 

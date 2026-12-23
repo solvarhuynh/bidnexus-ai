@@ -1,176 +1,117 @@
-# Kiến trúc
+# Kiến trúc BidNexus AI
 
-BidNexus AI chạy dưới dạng modular monolith. Ba workspace có mã riêng trong `backend/`: AI/ML, Decision Engine và Full-stack. FastAPI ghép chúng trong cùng tiến trình bằng dependency giữa các package. `backend/common/` chứa hợp đồng Pydantic mà các package cùng sử dụng. React nằm ở `frontend/web/` và Expo ở `frontend/app/`. PostgreSQL phục vụ readiness probe hiện tại.
+## Phạm vi hiện tại
 
-## Hệ thống
+BidNexus AI là một modular monolith cho quy trình hỗ trợ quyết định đấu thầu. Một tiến trình FastAPI kết nối ba workspace backend với hợp đồng chung, web React và ứng dụng Expo. Luồng nghiệp vụ hiện tại là:
+
+```text
+PDF tender
+  -> page extraction and source evidence
+  -> verified requirements and weekly remaining capacity
+  -> independent/consortium alternatives
+  -> operational simulation, eligibility and cost
+  -> unified portfolio optimization
+  -> versioned scenario comparison
+  -> approval
+  -> DOCX decision package
+```
+
+Các PDF và kết quả synthetic được gắn nhãn rõ ràng. LLM hoặc bộ trích xuất chỉ tạo gợi ý. Điều kiện bắt buộc chưa xác minh vẫn chặn trạng thái sẵn sàng, và engine không xem gợi ý đó là quyết định cuối cùng.
+
+## Ranh giới module
 
 ```mermaid
 flowchart LR
-  UI["React · màn hình làm việc"] --> Proxy["Vite hoặc Nginx · cùng origin"]
-  Proxy --> API["FastAPI"]
-  API --> Probe["Readiness · SELECT 1"]
-  Probe --> DB[("PostgreSQL")]
-  API --> Docs["PDF · tiến trình parser riêng"]
-  API --> Demo["Kịch bản synthetic"]
-  Fixtures["Fixture cố định · dữ liệu sinh theo seed"] --> Demo
-  Demo --> Core["Rule engine · Shapley · CP-SAT · mô phỏng"]
+  Browser[React web] --> API[FastAPI modular monolith]
+  Mobile[Expo app] --> API
+  API --> AI[backend/ai\nPDF, pages, evidence]
+  API --> Common[backend/common\nPydantic contracts]
+  API --> Decision[backend/decision-engine\neligibility, operations, portfolio]
+  API --> Store[Workspace store\nPostgreSQL or local SQLite]
+  Decision --> Common
+  AI --> Common
 ```
 
-Các route demo đọc fixture JSON từ bản clone hoặc bản copy chỉ đọc trong image. Việc tính lại tạo ID, thời điểm và version nguồn trong response. Lịch sử hiển thị trong phiên giao diện. PostgreSQL hiện chưa lưu kịch bản, PDF hay hồ sơ doanh nghiệp.
-
-## Xử lý PDF và bằng chứng
-
-```mermaid
-flowchart LR
-  Input["PDF mẫu hoặc PDF local"] --> Limits["Kiểm loại và giới hạn"]
-  Limits --> Parse["SHA-256 và tách trang"]
-  Parse --> Text{"Có lớp văn bản?"}
-  Text -->|Có| Chunks["Đoạn, trang, offset, phiên bản"]
-  Text -->|Thiếu ở một hoặc nhiều trang| OCR["Cờ cần OCR"]
-  Chunks --> Results["Tra cứu từ khóa · gợi ý UNVERIFIED"]
-  Rules["Điều kiện demo đã duyệt thủ công"] --> Decision["Rule engine"]
-```
-
-Tệp PDF xử lý theo request, nội dung không trở thành lệnh thực thi hay điều kiện đã xác minh. Các rule synthetic của gói D được khai báo từ fixture, dẫn đến PDF mẫu trang 1. SmartReader có interface chờ tài liệu API và quyền dùng.
-
-## Quyết định liên danh
-
-```mermaid
-flowchart LR
-  Candidates["Doanh nghiệp gốc và ứng viên"] --> Permission["Consent, tư cách, đối tác rút"]
-  Permission --> Groups["Duyệt tổ hợp có doanh nghiệp gốc"]
-  Groups --> Eligibility{"Đủ điều kiện theo lịch và phạm vi?"}
-  Eligibility -->|PASS| Rank["Xếp ít thành viên trước"]
-  Eligibility -->|FAIL hoặc UNKNOWN| Exclude["Loại tổ hợp kèm lý do"]
-  Rank --> Share["Tính Shapley trên tập đang xét"]
-```
-
-Resource availability và hợp đồng dùng khoảng nửa mở. Rule kiểm số lượng đã xác minh còn khả dụng trong từng đoạn, theo cách cộng gộp, từng thành viên hoặc phần việc. Các ca test xét độc lập Y+Z, tổ hợp thiếu hợp đồng tương tự của gói D.
-
-## Quyết định kinh tế
-
-```mermaid
-flowchart LR
-  Snapshot["Giả định chi phí, khối lượng, công suất"] --> Gates["Tư cách, giá sàn, khóa hoặc ép chọn"]
-  Gates --> CP["CP-SAT · tối đa doanh thu trừ chi phí"]
-  CP -->|Có nghiệm| Simulation["Mô phỏng tải, SLA và chi phí theo seed"]
-  CP -->|Vô nghiệm hoặc chưa có nghiệm| Reason["Trạng thái bộ giải và lý do"]
-  Simulation --> Compare["So sánh trước/sau và báo cáo"]
-  Reason --> Compare
-```
-
-Các thuật toán nhận contract Pydantic, chạy độc lập với HTTP, database và AI provider. API điều phối baseline, kịch bản và kết quả. Điều chỉnh kinh tế chỉ chạy các hàm tính toán. Mô phỏng dùng công suất và phân phối giả định, cùng đơn vị và seed trong response.
-
-## Vị trí mã
-
-| Phần | Vị trí |
-| --- | --- |
-| HTTP, môi trường chạy và giao diện | [Full-stack](../backend/full-stack/README.md), [Web](../frontend/web/), [Expo](../frontend/app/) |
-| Hợp đồng dùng chung | [Common](../backend/common/src/bidnexus_common/models.py) |
-| Bộ đọc PDF, bộ sinh dataset và cấu hình thực nghiệm | [PDF runtime](../backend/ai/src/bidnexus_ai/documents.py), [data/](../data/), [AI/ML](../backend/ai/README.md) |
-| Điều kiện, liên danh, Shapley, danh mục và mô phỏng | [Mã quyết định](../backend/decision-engine/src/bidnexus_decision/), [Decision Engine](../backend/decision-engine/README.md) |
-
-Dependency khóa bằng uv và npm. Docker build chỉ lấy mã runtime và hai fixture synthetic. Các phần API và data contracts bên dưới mô tả các ranh giới và hướng tích hợp tiếp.
-
-
-## Quyết định kiến trúc · ADR 0001
-
-
-**Trạng thái** Đã chấp nhận cho M0.
-
-Một developer cần hiểu đường đi từ trình duyệt đến database và kiểm thử từng thuật toán độc lập. Chọn FastAPI modular monolith, PostgreSQL, React/Vite và một reverse proxy cùng origin. Backend giữ domain theo năng lực nghiệp vụ, với adapter tích hợp đặt tại ranh giới hạ tầng. Dùng integer VND, snapshot kịch bản và bằng chứng gắn phiên bản.
-
-Cách này giữ startup, deployment và debug đơn giản, đồng thời yêu cầu kỷ luật về ranh giới module. Tách worker hoặc service khi có số đo về tải OCR, độ trễ hoặc nhu cầu cách ly. Quản lý dependency bằng uv và npm lockfile. Tạo migration đầu tiên khi milestone có thực thể cần lưu.
-
-
-## Hợp đồng API
-
-### Đã triển khai
-
-| Method và path | Response |
-| --- | --- |
-| GET `/health` | 200 `{"status":"ok"}` |
-| GET `/ready` | 200 `{"status":"ready","database":"ok"}` hoặc 503 với `status=not_ready` và `database=not_configured/unavailable` |
-
-Probe dùng cho môi trường nội bộ và phản hồi không chứa định danh DB hay lỗi driver. Xem OpenAPI hiện hành qua backend `/docs`.
-
-### API prototype synthetic
-
-| Method và path | Đầu vào và đầu ra |
-| --- | --- |
-| GET `/api/v1/demo` | Metadata dataset, tham số mặc định, gói A/B/C, doanh nghiệp X/Y/Z, điều kiện gói D và trang bằng chứng PDF. |
-| POST `/api/v1/demo/recalculate` | JSON `ScenarioControls`. Trả ID, thời điểm, phiên bản dataset, phương án cơ sở và kịch bản, trạng thái solver, lý do, liên danh, Fair Share, mô phỏng và thời gian xử lý. |
-| GET `/api/v1/demo/documents/sample` | Tải PDF mẫu synthetic của gói D. |
-| GET `/api/v1/demo/documents/sample-analysis` | Phân tích PDF mẫu. Có thể truyền `query` tối đa 200 ký tự. |
-| POST `/api/v1/demo/documents/analyze` | `multipart/form-data` với `file` PDF tối đa 5 MiB và trường `query` tùy chọn. Trả hash, phiên bản, trang, đoạn, gợi ý chưa xác minh và cờ OCR. |
-
-Lấy `defaults` từ `GET /api/v1/demo` rồi chỉnh trường cần thử. `cost_deltas_vnd` dùng VND nguyên, `minimum_margin_bps` và `workload_bps` dùng điểm cơ bản, với `10000` là 100%. `locked_ids` giữ trạng thái chọn của phương án cơ sở, `forced_ids` yêu cầu chọn và `withdrawn_ids` loại ứng viên. Kịch bản hợp lệ nhưng vô nghiệm trả HTTP 200 với trạng thái `INFEASIBLE`. Dữ liệu điều khiển sai trả 422. Lỗi upload được phân biệt theo loại, giới hạn, thời gian và tình trạng parser. Dữ liệu demo và kết quả xử lý nằm trong request/response hoặc phiên xem hiện tại.
-
-### Thiết kế API nghiệp vụ có lưu trữ
-
-Các route dưới đây dự kiến theo prefix `/api/v1`. Kiểu sử dụng các contract trong [data contracts](ARCHITECTURE.md#data-contracts). Các payload command chi tiết sẽ được xác nhận trong milestone sở hữu trước khi đăng ký route.
-
-| Method và đường dẫn tương đối | Đầu vào và ý nghĩa của response dự kiến |
-| --- | --- |
-| POST `/tenders` | Metadata và tài liệu PDF được phép. 201 trả Tender và TenderDocument. |
-| GET `/tenders` | Cursor, giới hạn, bộ lọc. 200 danh sách Tender cùng cursor tiếp theo. |
-| GET `/tenders/{id}` | UUID. 200 Tender và tham chiếu phiên bản tài liệu. |
-| POST `/tenders/{id}/analyze` | Phiên bản tài liệu và cấu hình phân tích. 202 trả mã job và đường dẫn trạng thái. |
-| GET `/tenders/{id}/requirements` | Bộ lọc/version. 200 Requirement cùng Evidence và trạng thái xác minh. |
-| POST `/companies` | Company và provenance. 201 Company. |
-| GET `/companies/{id}` | UUID. 200 Company giới hạn trường theo quyền. |
-| GET `/companies/{id}/capacity` | Khoảng thời gian. 200 các ResourceAvailability. |
-| POST `/eligibility/evaluate` | IDs gói, subject và phiên bản rule. 200 EligibilityResult. |
-| POST `/consortia/search` | Gói, năng lực thiếu và tập ứng viên đã cấp quyền. 200 danh sách tổ hợp kèm giải thích. |
-| POST `/consortia/evaluate` | Gói và consortium. 200 EligibilityResult. |
-| POST `/consortia/fair-share` | Consortium và phiên bản hàm giá trị. 200 đóng góp VND theo UUID thành viên. |
-| POST `/simulations/run` | ScenarioVersion và seed. 200 SimulationResult. |
-| POST `/optimization/solve` | ScenarioVersion và giới hạn thời gian. 200 OptimizationResult, kể cả INFEASIBLE. |
-| POST `/scenarios` | Tên và giả định ban đầu. 201 Scenario và ScenarioVersion. |
-| POST `/scenarios/{id}/recalculate` | Phiên bản hiện tại và thay đổi. 201 snapshot và kết quả tính. |
-| POST `/scenarios/{id}/approve` | Phiên bản cần duyệt và quyết định. 201 Approval. |
-| POST `/scenarios/{id}/undo` | Phiên bản hiện tại và phiên bản đích. 201 tạo snapshot mới. |
-| POST `/exports` | Approval và định dạng DOCX/XLSX. 201 tham chiếu bản xuất có kiểm soát quyền. |
-
-Dùng JWT để xác thực, tenant từ ngữ cảnh xác thực, RBAC cho thao tác và kiểm ownership cho từng thực thể. Thiết kế 401 khi chưa xác thực, 403 khi thiếu quyền thao tác, 404 cho bản ghi không nhìn thấy, 409 khi version cũ/xung đột, 422 khi payload sai, 503 khi dependency tạm thời mất. Lỗi có mã ổn định, thông điệp an toàn và correlation ID. Các lệnh ghi hỗ trợ khóa idempotency khi milestone có retry và dùng kiểm tra phiên bản trước khi lưu. Với tác vụ dài, cần chốt hợp đồng poll job trước khi đưa endpoint 202 vào sử dụng.
-
-
-## Data contracts
-
-[Models Pydantic](../backend/common/src/bidnexus_common/models.py) là schema trao đổi M0. Chúng chưa tạo bảng hoặc xác minh quan hệ qua database. Mọi bản ghi có `id: UUID` và `tenant_id: UUID`. UUID là tham chiếu khi cột dưới có hậu tố `_id`. Dấu `?` chỉ trường tùy chọn, `[]` chỉ danh sách có thể rỗng mặc định khi được ghi rõ.
-
-### Kiểu dùng chung và nguồn gốc
-
-- VND là số nguyên strict. Giá và chi phí không âm. Lợi nhuận và giá trị mục tiêu có dấu. Biên lợi nhuận tính trên doanh thu, lưu basis points nguyên từ 0 đến 9.999. Chuyển đổi và quy tắc làm tròn tại boundary.
-- Datetime có timezone, lưu UTC khi ghi dữ liệu và hiển thị theo múi giờ người dùng. Khoảng thời gian nửa mở `[start,end)` với `start < end`. Tài nguyên chỉ cộng trong cùng đơn vị và thời đoạn tương thích.
-- Trang đánh số từ 1. Offset là ký tự Unicode theo text trang, bắt đầu từ 0, kết thúc loại trừ. Hash SHA-256 viết bằng 64 ký tự hex thường. Tài liệu bất biến theo phiên bản.
-- Provenance gồm source type, URL nếu có, thời điểm thu thập, phiên bản, checksum, quyền sử dụng, synthetic, verification status và seed cho nguồn synthetic. Tài liệu yêu cầu hash/version trùng với provenance. Hồ sơ nguồn, bằng chứng và kết quả thẩm định có trạng thái xác minh riêng. UNKNOWN phải giữ khi không đủ căn cứ.
-- Xác định actor và tenant từ ngữ cảnh xác thực ở các milestone ghi dữ liệu. Từ chối tham chiếu không tồn tại, khác tenant hoặc hết consent ở lớp ứng dụng. Validator Pydantic kiểm schema, còn quyền truy cập và tính nhất quán xuyên bản ghi được xử lý ở service và tầng lưu trữ.
-
-### Data dictionary
-
-| Entity | Trường ngoài ID và tenant | Quan hệ, nguồn và lỗi cần kiểm |
+| Workspace | Trách nhiệm | Điểm vào chính |
 | --- | --- | --- |
-| Tender | title, notice_id?, deadline?, provenance | Nguồn mở hoặc có phép. Kiểm notice/phiên bản khi ingest trùng. |
-| TenderDocument | tender_id, version:int+, file_hash, provenance | Thuộc Tender. Hash/version khớp provenance. File lỗi, sai loại, nhầm phiên bản bị từ chối lúc ingest. |
-| DocumentPage | document_id, page_number:int+, text | Thuộc một phiên bản. Cặp document/trang duy nhất. Trang rỗng cần xác minh khi dùng làm nguồn. |
-| DocumentChunk | page_id, text, start_offset:int≥0, end_offset:int+ | Offset theo trang. Kiểm vượt biên và text không khớp. |
-| Evidence | document_id, page_id, chunk_id?, excerpt, verification_status | Trang/đoạn phải thuộc đúng tài liệu và khớp trích dẫn. |
-| Requirement | tender_id, evidence_ids, label, mandatory:bool, scope?, verification_status | Có ít nhất một nguồn. Scope aggregate/per-member/per-work-share, thiếu scope cần xác minh. Toán tử/ngưỡng gắn theo rule schema của M4. |
-| EligibilityResult | tender_id, subject_type, subject_id, status, rule_version, explanation_ids | Subject là Company hoặc Consortium. Có lý do và rule version. UNKNOWN khi nguồn thiếu hoặc chưa xác minh. |
-| Company | name, provenance | Chủ hồ sơ có quyền. Kiểm trùng định danh khi tích hợp. |
-| CompanyCapability | company_id, kind, description, provenance, validity? | Bao gồm chứng chỉ, kinh nghiệm, hợp đồng tương tự. Kiểm chứng từ và hết hạn. |
-| ResourceAvailability | company_id, resource_key, amount:int≥0, unit, window, provenance | Đơn vị person/person_hour/equipment_unit. Kiểm lịch và đơn vị. |
-| ExistingContract | company_id, title, window, provenance | Dữ liệu vận hành, dùng xác định phần công suất đã cam kết. |
-| Consent | company_id, recipient_tenant_id, purpose, shared_fields, window, granted_by, revoked_at? | Từ chối ngoài phạm vi, đã thu hồi hoặc quá hạn. Quyền ở thời điểm xử lý. |
-| Consortium | tender_id, status | DRAFT/PROPOSED/COMMITTED. Kiểm trùng tư cách theo gói hoặc lô và ràng buộc HSMT. |
-| ConsortiumMember | consortium_id, company_id, consent_id?, work_share | Kiểm consent khi chia sẻ và phạm vi phần việc. Thành viên thuộc tổ hợp một lần. |
-| Scenario | name | Nguồn là workspace và actor tạo. Container của các phiên bản. |
-| ScenarioVersion | scenario_id, version:int+, previous_version_id?, created_at, created_by, tender_ids, forced_tender_ids[], minimum_margin_bps, provenance | Snapshot bất biến, phiên bản trước cùng Scenario. Danh sách ép chọn nằm trong danh sách gói. |
-| SimulationResult | scenario_version_id, model_version, seed:int, cost_vnd, shortage_person_hours:int≥0, explanation_ids[] | Lưu giả định và kết quả theo snapshot. Không gán xác suất thắng từ mô phỏng. |
-| OptimizationResult | scenario_version_id, solver_version, status, selected_tender_ids[], objective_vnd?, explanation_ids[] | Giá trị chỉ có với OPTIMAL/FEASIBLE. INFEASIBLE/UNKNOWN/MODEL_INVALID không có danh mục. |
-| DecisionExplanation | code, summary, evidence_ids[], requirement_ids[] | Dẫn nguồn từ rule, solver hoặc mô phỏng. Kiểm quan hệ nguồn. |
-| Approval | scenario_version_id, reviewer_id, decision, decided_at, reason? | Duyệt/từ chối phiên bản cụ thể, kiểm quyền và version hiện tại. |
-| AuditEvent | actor_id, occurred_at, action, resource_type, resource_id, previous_version_id?, new_version_id? | Nguồn từ thao tác hệ thống, append-only. Lược bỏ dữ liệu nhạy cảm và bí mật. |
+| `backend/ai` | Đọc PDF theo trang, checksum, trích xuất conservative requirement, cờ OCR và nguồn evidence. | `bidnexus_ai.documents` |
+| `backend/decision-engine` | Rule eligibility, capacity theo tuần, consortium alternatives, cost, simulation và CP-SAT portfolio. | `bidnexus_decision.operations`, `portfolio`, `simulation` |
+| `backend/full-stack` | HTTP boundary, workspace session/store, tender and scenario routes, approval và DOCX export. | `bidnexus.main` |
+| `backend/common` | Schema dùng chung cho contract, requirement và verification status. | `bidnexus_common.models`, `requirements` |
 
-Tên dimension, toán tử, khóa idempotency, ràng buộc duy nhất và indexes sẽ được cụ thể hóa cùng migration trong milestone sử dụng.
+Frontend chỉ gọi API. Fixture A/B/C và X/Y/Z vẫn được giữ cho regression demo, còn workflow upload dùng record của tender vừa nạp và verified requirements tương ứng.
+
+## Quyết định kiến trúc
+
+FastAPI ghép các package trong cùng tiến trình. AI và Decision Engine dùng contract chung và có test độc lập. Web và API đi qua cùng origin để giữ phiên workspace. PostgreSQL phục vụ Compose và SQLite phục vụ phát triển local. Lưu trang nguồn và snapshot theo phiên bản để truy lại từng quyết định. Đánh giá tách worker khi tải OCR hoặc nhu cầu cách ly đòi hỏi.
+
+## Persistence và session
+
+`WorkspaceDatabase` lưu record theo `(workspace_id, kind, key)` với revision CAS. Tender record giữ document versions, requirement history và review history. PDF bytes và page evidence nằm ở record liên quan. Scenario snapshot lưu input ban đầu, effective input sau xử lý khóa, verified requirement snapshot, what-if, result, comparison, actor, thời gian, trạng thái và approval history.
+
+Khi có `POSTGRES_PASSWORD`, `main.py` dùng PostgreSQL engine. Khi chạy local bằng uv không có PostgreSQL, app tự tạo SQLite tại `WORKSPACE_DB_PATH`, mặc định `artifacts/bidnexus-workspace.sqlite3`. Cookie HTTP-only tạo workspace session và được giới hạn theo cùng host.
+
+Workspace mở cho host local (`localhost`, `127.0.0.1`, `::1`). Trong bản tích hợp, cấu hình public demo bỏ qua khởi tạo workspace database và các route workspace trả `WORKSPACE_LOCAL_ONLY`. Bản đã triển khai trên Modal phục vụ demo synthetic. Trước khi triển khai workspace dùng chung cần bổ sung xác thực, phân quyền tenant, định danh người thực hiện thao tác, chính sách lưu giữ và migration database.
+
+## Luồng tender và requirement
+
+`POST /api/v1/demo/workspace/tenders` nhận PDF, giới hạn file và thời gian đọc, tạo checksum, version, page records và requirement suggestions. `POST /sample` tạo PDF synthetic có threshold cấu hình để tái hiện acceptance test. Mỗi requirement giữ tender ID, document ID/version, page number, evidence text, type, operator, threshold, unit, mandatory, applicability, work share, verification status, actor, timestamp và requirement version.
+
+`POST /{tender_id}/requirements/{req_id}/verify` tạo revision mới thay vì sửa lịch sử. Evidence phải tồn tại trên page đã khai báo. `POST /{tender_id}/review` chỉ hoàn tất khi không cần OCR, có mandatory requirement và mọi mandatory requirement đã được verify. Scenario calculation đọc đúng tender IDs trong request và snapshot các requirement trước khi gọi decision engine.
+
+## Luồng quyết định
+
+`DecisionInput` nhận companies, weekly capacity, existing commitments, cost coefficients, tenders, minimum margin, budget và forced/excluded/withdrawn/locked IDs. Operations adapter tính các bước theo thứ tự:
+
+1. Trừ commitments theo công ty, tuần và loại tài nguyên.
+2. Tạo phương án độc lập và liên danh đã khai, kiểm consent và phân bổ phần việc.
+3. Mô phỏng nhu cầu người và thiết bị theo tuần, đối chiếu điều khoản đã xác minh và SLA. Điều khoản bắt buộc `UNKNOWN` hoặc review chưa hoàn tất chặn lựa chọn.
+4. Tính chi phí, giá sàn và lợi nhuận theo định mức. Lưu phân vị chi phí để giải thích rủi ro.
+5. Đưa chi phí danh nghĩa và nhu cầu của phương án đủ điều kiện vào CP-SAT. Mỗi gói có tối đa một phương án được chọn.
+6. Trả trạng thái bộ giải, lý do chọn hoặc loại, lịch, thiếu hụt, dự toán và thời gian tính.
+
+`locked_ids` được chuyển thành forced hoặc excluded theo baseline khả thi trước đó. Thay đổi what-if chỉ là effective input của scenario hiện tại và không sửa PDF hay verified requirement gốc.
+
+## Scenario, approval và export
+
+`POST /api/v1/demo/workspace/scenarios` tạo version 1 hoặc version tiếp theo với CAS trên scenario head. Mỗi lần recalculate là snapshot mới. `POST /scenarios/{id}/{version}/undo` tạo version mới từ snapshot cũ và giữ toàn bộ lịch sử. Approval chuyển `CALCULATED`/`DRAFT` sang `PENDING_APPROVAL`, rồi `APPROVED` hoặc `REJECTED`. Chỉ version `APPROVED` có thể tải `GET /scenarios/{id}/{version}/export`.
+
+DOCX dùng cho bàn giao nội bộ. Tệp đọc trực tiếp snapshot đã duyệt, gồm thông tin nguồn, điều khoản, giả định what-if, lịch, dự toán, phương án và lịch sử phê duyệt. Tệp còn chứa định mức và giả định của các doanh nghiệp trong kịch bản. Việc nộp hồ sơ thuộc người có thẩm quyền.
+
+## API workspace chính
+
+| Method | Path | Mục đích |
+| --- | --- | --- |
+| `GET` | `/api/v1/demo/workspace/session` | Tạo hoặc đọc local workspace cookie. |
+| `GET` | `/api/v1/demo/workspace/tenders` | Liệt kê nhiều tender trong session. |
+| `POST` | `/api/v1/demo/workspace/tenders` | Upload PDF và tạo tender version 1. |
+| `POST` | `/api/v1/demo/workspace/tenders/sample` | Tạo synthetic PDF với threshold staff. |
+| `GET` | `/api/v1/demo/workspace/tenders/{id}` | Đọc pages, requirements và history. |
+| `POST` | `/api/v1/demo/workspace/tenders/{id}/documents` | Nạp phiên bản PDF mới của cùng gói. |
+| `GET` | `/api/v1/demo/workspace/tenders/{id}/documents/{version}/pdf` | Mở PDF gốc theo phiên bản. |
+| `POST` | `/api/v1/demo/workspace/tenders/{id}/requirements` | Bổ sung điều khoản có bằng chứng trên trang. |
+| `POST` | `/api/v1/demo/workspace/tenders/{id}/requirements/{req}/verify` | Xác minh một requirement. |
+| `POST` | `/api/v1/demo/workspace/tenders/{id}/review` | Đóng review cho document version. |
+| `POST` | `/api/v1/demo/workspace/scenarios` | Tính baseline hoặc scenario version mới. |
+| `GET` | `/api/v1/demo/workspace/scenarios` | Liệt kê kịch bản của phiên làm việc. |
+| `GET` | `/api/v1/demo/workspace/scenarios/{id}` | Liệt kê các phiên bản của một kịch bản. |
+| `GET` | `/api/v1/demo/workspace/scenarios/{id}/{version}` | Đọc immutable snapshot. |
+| `POST` | `/api/v1/demo/workspace/scenarios/{id}/{version}/approval` | Submit, approve hoặc reject. |
+| `POST` | `/api/v1/demo/workspace/scenarios/{id}/{version}/undo` | Tạo draft từ version cũ. |
+| `GET` | `/api/v1/demo/workspace/scenarios/{id}/{version}/export` | Tải DOCX sau approval. |
+
+Các route demo synthetic cũ tại `/api/v1/demo` vẫn tồn tại cho regression và smoke test. Chúng không thay thế workflow workspace.
+
+## Data contract và nguyên tắc
+
+- Integer VND được dùng cho cost, revenue, floor price và profit. Margin dùng basis points.
+- Datetime lưu timezone và snapshot UTC. Trang PDF bắt đầu từ 1, evidence phải cùng document version.
+- Requirement `UNVERIFIED`, thiếu evidence, cần OCR hoặc không được engine hỗ trợ không được xem là hard PASS.
+- Nội dung tính, điều khoản và đầu vào của snapshot được giữ nguyên. Approval bổ sung trạng thái và sự kiện cho đúng phiên bản. Update cạnh tranh trả `409`.
+- Consent, work share, weekly resource và partner withdrawal phải được truyền vào cùng lần solve. Withdrawal chỉ vô hiệu hóa alternatives liên quan rồi solve lại toàn portfolio.
+- Shapley là phân tích đóng góp để hỗ trợ đàm phán, không tự động là phân bổ tiền thực tế.
+- Synthetic data không phải benchmark AI, không đại diện dữ liệu VNPT và không được dùng để tuyên bố ROI.
+
+## Kiểm thử và tiến hóa
+
+Backend chạy bằng `uv run --all-packages pytest -q` từ `backend`. Web chạy `npm run lint`, `npm run typecheck` và `npm run build` từ `frontend/web`. Integration test phải đi qua TestClient hoặc browser từ upload tới export. Khi có dữ liệu thật và quyền sử dụng, bổ sung migration cho schema production, authentication/tenant isolation, OCR provider và evaluation manifest. Không chuyển sang microservices trước khi có số đo tải hoặc yêu cầu cách ly rõ ràng.

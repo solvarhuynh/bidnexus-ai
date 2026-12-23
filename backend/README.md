@@ -20,4 +20,4 @@ uv run --locked --all-packages pytest
 uv run --locked --package bidnexus --env-file ../.env python -m uvicorn bidnexus.main:app --reload
 ```
 
-[Cách chạy web, app và deploy](../docs/DEVELOPMENT.md) · [Hợp đồng API](../docs/ARCHITECTURE.md#hợp-đồng-api)
+[Cách chạy web, app và deploy](../docs/DEVELOPMENT.md) · [Kiến trúc và API workspace](../docs/ARCHITECTURE.md#api-workspace-chính)

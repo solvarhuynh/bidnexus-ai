@@ -7,23 +7,23 @@
   </p>
 </div>
 
-BidNexus AI hỗ trợ nhà thầu SME quyết định **dự gói nào, liên danh với ai và có đủ nguồn lực để thực hiện có lãi hay không**. Phạm vi đầu tiên là vệ sinh công nghiệp và vận hành cơ sở, thuộc Đề 06 Bidding của VNPT AI Hackathon 2026.
+BidNexus AI giúp nhà thầu dịch vụ vệ sinh **sàng lọc nhiều hồ sơ, kiểm lịch còn trống và chọn danh mục có thể thực hiện với biên lợi nhuận mục tiêu**. Khi một gói thiếu năng lực có thể bù đắp, hệ thống kiểm phương án liên danh theo điều kiện và phần việc.
 
-Prototype kết nối PDF có dẫn chứng với không gian thử kịch bản kinh tế. Luồng tính quyết định hiện dùng fixture synthetic đã xác minh; điều khoản trích từ PDF mới cần người dùng xác minh trước khi tích hợp vào rule engine.
+Luồng web local đi từ PDF có trang nguồn đến **xác minh điều khoản, dự toán theo tuần, tối ưu, duyệt và xuất DOCX**. Đề 06 Bidding · Track 1 The Dreamer · VNPT AI Hackathon 2026.
 
-**[Mở bản demo trên Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run)**
+**[Mở bản demo dữ liệu mẫu trên Modal](https://trungnghia1862--bidnexus-ai-web.us-east.modal.run)**
 
 <p align="center">
   <img src="docs/assets/pipeline.svg" alt="Pipeline bằng chứng PDF và quyết định kinh tế của BidNexus AI" width="100%" />
 </p>
 
-## Giao diện
+## Không gian đấu thầu
 
-| Tổng quan | Điều hành kịch bản |
-| --- | --- |
-| ![Tổng quan danh mục và nguồn lực](docs/assets/overview.png) | ![So sánh danh mục cơ sở và kịch bản](docs/assets/scenario.png) |
+![Không gian đấu thầu trên Compose, so sánh dự toán và giá sàn giữa hai phiên bản synthetic](docs/assets/workspace.png)
 
-## Các ca demo
+[Tổng quan demo Modal](docs/assets/overview.png) · [Kịch bản demo Modal](docs/assets/scenario.png)
+
+## Các ca hồi quy synthetic
 
 | Thao tác | Kết quả tính từ thuật toán |
 | --- | --- |
@@ -37,12 +37,11 @@ Lợi nhuận là doanh thu trừ chi phí theo giả định trúng và thực 
 
 ## Kiến trúc
 
-1. **Document Intelligence:** kiểm PDF, hash, tách trang và đoạn; tra cứu từ khóa với trích dẫn trang. Gợi ý giữ trạng thái `UNVERIFIED`; bản scan được đánh dấu cần OCR.
-2. **Eligibility & Consortium:** đối chiếu bằng chứng, phạm vi điều kiện, consent và lịch; giữ `PASS`, `FAIL`, `UNKNOWN`. Tìm tổ hợp có doanh nghiệp chủ trì.
-3. **Economic Decision:** OR-Tools CP-SAT chọn danh mục dưới ràng buộc cứng; Shapley tính Fair Share trên đúng nhóm thành viên; mô phỏng chi phí và công suất theo seed.
-4. **Workspace:** React gọi FastAPI thật, so sánh trước/sau, hiển thị lý do, lịch sử trong phiên và bản xem báo cáo. Thay giả định kinh tế không chạy lại bước xử lý tài liệu.
+1. **Hồ sơ.** Nạp PDF vào từng gói, lưu phiên bản và checksum. Xem điều khoản, xác minh từ trang nguồn và xác nhận đã rà đủ. Scan cần OCR được giữ ở trạng thái chờ.
+2. **Vận hành và kinh tế.** Trừ hợp đồng hiện hữu khỏi năng lực theo tuần, đối chiếu điều kiện, mô phỏng khối lượng và dự toán từng phương án. Tính giá sàn từ chi phí và biên tối thiểu.
+3. **Danh mục và bàn giao.** CP-SAT chọn cùng lúc các phương án độc lập và liên danh được phép, tối đa một phương án mỗi gói. Live Control giữ phiên bản và so sánh với bản cơ sở. Duyệt đúng phiên bản rồi tải DOCX.
 
-FastAPI chạy modular monolith; PostgreSQL hiện phục vụ readiness, chưa lưu nghiệp vụ. PhoBERT, Hybrid RAG, SmartReader/SmartBot, xác thực, phê duyệt và xuất DOCX/XLSX chờ dataset hoặc milestone tiếp theo. Xem [trạng thái và bằng chứng](docs/PROGRESS.md).
+FastAPI chạy modular monolith. Compose dùng PostgreSQL để lưu nghiệp vụ. Chạy local với uv có thể dùng SQLite. Xem phạm vi và bằng chứng tại [PROGRESS.md](docs/PROGRESS.md).
 
 ## Bố cục repository
 
@@ -72,9 +71,9 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 docker compose up --build --wait
 ```
 
-Mở **http://127.0.0.1:8080**. API docs ở **http://127.0.0.1:8000/docs**. Dùng PDF mẫu và mở **Điều hành kịch bản** để thử các ca phía trên. Chỉ dùng tài liệu thử nghiệm phi nhạy cảm trong bản demo.
+Mở **http://127.0.0.1:8080/#workspace**. Thêm hồ sơ mẫu, mở trang nguồn, xác minh điều khoản, nhập lịch và định mức, tính danh mục, tạo phiên bản thay đổi, duyệt và xuất. [Kịch bản từng bước](docs/PROGRESS.md#demo-xuyên-suốt-trên-web-local)
 
-Phát triển trực tiếp với Python 3.11 + uv và Node.js 22 LTS / 24 LTS; lệnh kiểm tra và cấu hình tại [DEVELOPMENT.md](docs/DEVELOPMENT.md#chạy-local).
+API docs ở **http://127.0.0.1:8000/docs**. Có thể chạy phát triển với Python 3.11, uv và Node.js 22 LTS / 24 LTS theo [DEVELOPMENT.md](docs/DEVELOPMENT.md#chạy-local).
 
 ## App Expo Go
 
@@ -112,7 +111,7 @@ CLI trả URL web. Chạy lại lệnh deploy để cập nhật sau khi kiểm 
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md): các luồng, API, data contracts và quyết định kiến trúc.
 - [DEVELOPMENT.md](docs/DEVELOPMENT.md): chạy, deploy, dữ liệu, đánh giá và bảo mật.
-- [PROGRESS.md](docs/PROGRESS.md): trạng thái thực tế, nghiệm thu, phạm vi và lộ trình.
+- [PROGRESS.md](docs/PROGRESS.md): trạng thái thực tế, nghiệm thu, phạm vi và kế hoạch tích hợp hiện tại.
 - [AGENTS.md](AGENTS.md): quy trình làm việc và quyền sở hữu.
 
 Mã nguồn theo [LICENSE](LICENSE); HSMT, API và model weights có điều kiện sử dụng riêng.

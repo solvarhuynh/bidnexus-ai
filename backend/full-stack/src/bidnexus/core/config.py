@@ -1,3 +1,4 @@
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     postgres_user: str = Field(default="bidnexus", min_length=1)
     postgres_password: SecretStr | None = None
     demo_public_origin: str | None = None
+    workspace_db_path: Path = Path("artifacts/bidnexus-workspace.sqlite3")
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("gemini_api_key", "API_GEMINI")
     )

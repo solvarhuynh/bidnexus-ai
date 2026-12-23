@@ -14,6 +14,7 @@ from typing import Literal, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from bidnexus_common.models import Sha256, VerificationStatus
+from bidnexus_common.requirements import RequirementType, VerifiedRequirement
 from pydantic import BaseModel, PositiveInt
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -24,6 +25,7 @@ PARSER_TIMEOUT_SECONDS = 4
 CHUNK_SIZE = 700
 CHUNK_OVERLAP = 80
 PARSER_SLOTS = BoundedSemaphore(2)
+MAX_REQUIREMENTS = 60
 
 Source = Literal["uploaded_pdf", "synthetic_sample"]
 
@@ -118,6 +120,120 @@ def normalize(text: str) -> str:
 
 def terms(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", normalize(text))
+
+
+CLAUSE_UNITS: dict[RequirementType, tuple[str, str]] = {
+    "personnel": ("person", r"staff|persons?|people|workers?|nhan vien|nguoi|lao dong"),
+    "equipment": ("equipment_unit", r"equipment units?|machines?|thiet bi|may"),
+    "similar_contracts": (
+        "contract",
+        r"(?:(?:similar (?:completed )?)?contracts?|hop dong(?: tuong tu)?)",
+    ),
+    "certification": ("certificate", r"certificates?|certifications?|chung chi"),
+    "working_schedule": ("hour", r"hours?|gio"),
+    "contract_duration": ("week", r"weeks?|tuan"),
+    "service_quality": ("hour", r"hours?|gio"),
+    "financial": ("vnd", r"vnd|dong"),
+}
+CLAUSE_MARKERS: dict[RequirementType, tuple[str, ...]] = {
+    "personnel": KEYWORDS["personnel"] + ("workers", "nguoi lao dong"),
+    "equipment": KEYWORDS["equipment"],
+    "similar_contracts": KEYWORDS["experience"],
+    "certification": KEYWORDS["certification"],
+    "working_schedule": ("working schedule", "working hours", "lich lam viec", "gio lam viec"),
+    "contract_duration": ("contract duration", "contract term", "thoi han hop dong"),
+    "service_quality": ("service quality", "sla", "chat luong dich vu", "muc dich vu"),
+    "financial": KEYWORDS["financial"],
+}
+MINIMUMS = r"at least|no fewer than|minimum(?: of)?|toi thieu|it nhat|khong it hon"
+MAXIMUMS = r"at most|no more than|maximum(?: of)?|toi da|khong qua"
+EXACT = r"exactly|dung|chinh xac"
+MANDATORY_TEXT = re.compile(r"\b(?:must|shall|required|bat buoc|phai|yeu cau)\b")
+
+
+def extract_requirements(
+    analysis: DocumentAnalysis,
+    *,
+    tender_id: str,
+    document_id: UUID,
+    document_version: int,
+) -> list[VerifiedRequirement]:
+    """Suggest explicit line-level clauses. Reviewers own completeness and meaning."""
+    requirements = []
+    for page in analysis.pages:
+        seen: set[tuple[str, RequirementType]] = set()
+        for index, line in enumerate(page.text.splitlines()):
+            excerpt = line.strip()[:2000].rstrip()
+            folded = " ".join(terms(excerpt))
+            categories = [
+                category
+                for category, markers in CLAUSE_MARKERS.items()
+                if any(f" {marker} " in f" {folded} " for marker in markers)
+            ]
+            if not categories and MANDATORY_TEXT.search(folded):
+                categories = ["other"]
+            for category in categories:
+                key = (excerpt, category)
+                if key in seen:
+                    continue
+                seen.add(key)
+                requirements.append(
+                    make_suggestion(
+                        excerpt, category, document_id, tender_id, document_version,
+                        page.page_number, index,
+                    )
+                )
+                if len(requirements) == MAX_REQUIREMENTS:
+                    return requirements
+    return requirements
+
+
+def make_suggestion(
+    excerpt: str,
+    category: RequirementType,
+    document_id: UUID,
+    tender_id: str,
+    document_version: int,
+    page_number: int,
+    line_index: int,
+) -> VerifiedRequirement:
+    fields = {}
+    if category in CLAUSE_UNITS:
+        unit, units = CLAUSE_UNITS[category]
+        # Keep punctuation for quantities, so "100,000 VND" cannot become "000 VND".
+        text = normalize(excerpt)
+        matches = list(
+            re.finditer(
+                rf"\b(?P<op>{MINIMUMS}|{MAXIMUMS}|{EXACT})\s*:?\s*"
+                rf"(?P<amount>[0-9]+|one)\s+(?:{units})\b",
+                text,
+            )
+        )
+        if len(matches) == 1:
+            match = matches[0]
+            operator = match["op"]
+            value = match["amount"]
+            if value == "one" or len(value) <= 12:
+                fields["operator"] = (
+                    "gte" if re.fullmatch(MINIMUMS, operator) else
+                    "lte" if re.fullmatch(MAXIMUMS, operator) else "eq"
+                )
+                fields["threshold"] = 1 if value == "one" else int(value)
+                fields["unit"] = unit
+        if re.search(r"\b(?:aggregate|cong gop)\b", text):
+            fields["applicability"] = "AGGREGATE"
+        if re.search(r"\b(?:per member|tung thanh vien|moi thanh vien)\b", text):
+            fields["applicability"] = "PER_MEMBER"
+    return VerifiedRequirement(
+        requirement_id=str(uuid5(document_id, f"{page_number}:{line_index}:{category}")),
+        tender_id=tender_id,
+        document_id=str(document_id),
+        document_version=document_version,
+        page_number=page_number,
+        evidence_text=excerpt,
+        requirement_type=category,
+        **fields,
+    )
 
 
 def chunk_page(page: ParsedPage, document_id: UUID, source: Source) -> list[EvidenceChunk]:
@@ -300,6 +416,30 @@ def sample_pdf() -> bytes:
             "Schedule: provide a service plan for each site.",
         ),
     )
+    return _two_page_pdf(page_lines)
+
+
+def sample_tender_pdf(staff: int = 6) -> bytes:
+    """Create a synthetic cleaning tender with explicit, reviewable conditions."""
+    return _two_page_pdf(
+        (
+            (
+                "SYNTHETIC - Facility cleaning tender",
+                f"Personnel: at least {staff} staff, aggregate.",
+                "Equipment: at least 2 equipment units, aggregate.",
+                "Experience: at least 1 similar completed contract, aggregate.",
+            ),
+            (
+                "SYNTHETIC - Operating conditions",
+                "Contract duration: exactly 2 weeks, aggregate.",
+                "Working schedule: exactly 40 hours per week, aggregate.",
+                "Service quality: at most 40 hours to complete weekly work, aggregate.",
+            ),
+        )
+    )
+
+
+def _two_page_pdf(page_lines: tuple[tuple[str, ...], tuple[str, ...]]) -> bytes:
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>",

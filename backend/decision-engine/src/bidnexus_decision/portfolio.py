@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 BidId = Annotated[str, Field(min_length=1, max_length=80)]
 Money = Annotated[int, Field(strict=True, ge=0, le=10**14)]
 ResourceUnits = Annotated[int, Field(strict=True, ge=0, le=10**7)]
+ResourceKey = Annotated[str, Field(min_length=1, max_length=140)]
 SolverStatus = Literal["OPTIMAL", "FEASIBLE", "INFEASIBLE", "UNKNOWN", "MODEL_INVALID"]
 
 
@@ -21,6 +22,7 @@ class Bid(Contract):
     equipment: ResourceUnits = 0
     eligibility: EligibilityStatus = EligibilityStatus.UNKNOWN
     conflict_group: BidId | None = None
+    resource_demands: dict[ResourceKey, ResourceUnits] = Field(default_factory=dict)
 
 
 class PortfolioInput(Contract):
@@ -31,6 +33,8 @@ class PortfolioInput(Contract):
     minimum_margin_bps: BasisPoints = 0
     forced_ids: list[BidId] = Field(default_factory=list, max_length=50)
     excluded_ids: list[BidId] = Field(default_factory=list, max_length=50)
+    resource_limits: dict[ResourceKey, ResourceUnits] = Field(default_factory=dict)
+    forced_groups: list[BidId] = Field(default_factory=list, max_length=50)
 
     @model_validator(mode="after")
     def check_bid_ids(self) -> Self:
@@ -39,6 +43,8 @@ class PortfolioInput(Contract):
             raise ValueError("bid IDs must be unique")
         if not set(self.forced_ids + self.excluded_ids) <= ids:
             raise ValueError("forced and excluded IDs must refer to bids")
+        if any(not bid.resource_demands.keys() <= self.resource_limits.keys() for bid in self.bids):
+            raise ValueError("all resource demands require an explicit limit")
         return self
 
 
@@ -47,6 +53,7 @@ class ConstraintDiagnostic(Contract):
     bid_ids: list[BidId]
     required: int | None = None
     available: int | None = None
+    resource_key: ResourceKey | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class PortfolioDecision(Contract):
@@ -143,6 +150,19 @@ def _forced_diagnostics(
         for group in _conflicts(forced_bids)
         if len(group) > 1
     )
+    for key, available in request.resource_limits.items():
+        group = [bid for bid in forced_bids if bid.resource_demands.get(key, 0)]
+        needed = sum(bid.resource_demands[key] for bid in group)
+        if needed > available:
+            diagnostics.append(
+                ConstraintDiagnostic(
+                    code="period_capacity",
+                    bid_ids=[bid.id for bid in group],
+                    required=needed,
+                    available=available,
+                    resource_key=key,
+                )
+            )
     return diagnostics
 
 
@@ -156,6 +176,8 @@ def solve_portfolio(request: PortfolioInput) -> PortfolioDecision:
 
     model = cp_model.CpModel()
     choice = {bid.id: model.new_bool_var(bid.id) for bid in bids}
+    demand_by_key: defaultdict[ResourceKey, list[cp_model.LinearExpr]] = defaultdict(list)
+    bids_by_group: defaultdict[BidId, list[Bid]] = defaultdict(list)
     for bid in bids:
         reason = _blocked(bid, excluded, floors[bid.id])
         if reason is not None:
@@ -163,14 +185,27 @@ def solve_portfolio(request: PortfolioInput) -> PortfolioDecision:
             model.add(choice[bid.id] == 0)
         if bid.id in forced:
             model.add(choice[bid.id] == 1)
+        if bid.conflict_group is not None:
+            bids_by_group[bid.conflict_group].append(bid)
+        for key, units in bid.resource_demands.items():
+            if units:
+                demand_by_key[key].append(units * choice[bid.id])
 
     for group in _overlaps(bids):
         model.add(sum(bid.staff * choice[bid.id] for bid in group) <= request.staff_capacity)
         model.add(
             sum(bid.equipment * choice[bid.id] for bid in group) <= request.equipment_capacity
         )
-    for group in _conflicts(bids):
+    for group in bids_by_group.values():
         model.add_at_most_one(choice[bid.id] for bid in group)
+    for key, terms in demand_by_key.items():
+        model.add(sum(terms) <= request.resource_limits[key])
+    available_to_force = {
+        group: [bid for bid in bids_by_group[group] if bid.id not in blocked]
+        for group in request.forced_groups
+    }
+    for group in available_to_force.values():
+        model.add_exactly_one(choice[bid.id] for bid in group)
     if request.budget_vnd is not None:
         model.add(sum(bid.cost_vnd * choice[bid.id] for bid in bids) <= request.budget_vnd)
 
@@ -187,8 +222,17 @@ def solve_portfolio(request: PortfolioInput) -> PortfolioDecision:
     }
 
     if status == "INFEASIBLE":
-        forced_bids = [bid for bid in bids if bid.id in forced]
+        implied = {group[0].id for group in available_to_force.values() if len(group) == 1}
+        forced_bids = [bid for bid in bids if bid.id in forced | implied]
         diagnostics = _forced_diagnostics(request, forced_bids, blocked)
+        diagnostics.extend(
+            ConstraintDiagnostic(
+                code="forced_group_unavailable",
+                bid_ids=[group_id],
+            )
+            for group_id, group in available_to_force.items()
+            if not group
+        )
         reasons = sorted({item.code for item in diagnostics}) or ["hard_constraints"]
         return PortfolioDecision(**result_fields, reasons=reasons, diagnostics=diagnostics)
     if status not in {"OPTIMAL", "FEASIBLE"}:
