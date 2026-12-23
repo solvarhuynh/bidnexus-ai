@@ -1,10 +1,6 @@
 # Kế hoạch thực hiện
 
-Cập nhật 23/12/2026. Đây là điểm tiếp tục nếu session bị ngắt. Đánh `[x]` khi xong và ghi commit.
-
-**Cách chạy tiếp:**
-- Mở Claude Code ở `d:\VNPT\bidnexus` và nói: *"đọc docs/plan.md và chạy tiếp các mục chưa xong"*.
-- Nếu workflow đang chạy dở trong cùng session, Claude dùng `resumeFromRunId` để không làm lại phần đã xong.
+Cập nhật 23/12/2026. Xem các mục đang mở và bằng chứng trong [progress.md](progress.md) khi tiếp tục công việc. Đánh `[x]` khi nghiệm thu xong.
 
 ## Đợt A · Nền tảng (đã xong)
 
@@ -13,31 +9,31 @@ Cập nhật 23/12/2026. Đây là điểm tiếp tục nếu session bị ngắ
 - [x] Tải dữ liệu ngoài bằng `data/fetch_external.py`.
 - [x] Thêm `numpy` cho `ai/`.
 
-## Đợt B · Nhóm agent (song song, mỗi agent một vùng file)
+## Đợt B · Mô hình, bộ giải và tích hợp sản phẩm
 
 | # | Vai | Bàn giao | File sở hữu | Trạng thái |
 | --- | --- | --- | --- | --- |
-| B1 | Decision | `overbooking.py`: chọn (gói, mức giá) tối đa lãi kỳ vọng, P(vỡ năng lực theo tuần) ≤ α bằng SAA trên CP-SAT, có phương án dự phòng. Hồi quy: P(win)=1 cho lại B+C 205 triệu | `decision/src/bidnexus_decision/overbooking.py`, `decision/tests/test_overbooking.py` | [ ] |
-| B2 | AI · xác suất trúng | `win_model.py`: logistic regression bằng numpy, đường cong P(win) theo tỉ lệ giá. Loader Paraguay DNCP, eval AUC/Brier chia theo thời gian. Loader `data/market/bids.csv` | `ai/src/bidnexus_ai/win_model.py`, `ai/eval/paraguay_win.py`, `ai/tests/test_win_model.py` | [ ] |
-| B3 | AI · đọc HSMT | `extraction.py`: giao diện LLM provider, bộ kiểm trích dẫn đúng trang (sai thì `UNKNOWN`), adapter Gemini và SmartReader cấu hình bằng env. `restrictive.py`: phát hiện điều khoản hạn chế cạnh tranh (Luật 22/2023 Đ44.3) | `ai/src/bidnexus_ai/extraction.py`, `restrictive.py`, `ocr.py`, tests tương ứng | [ ] |
-| B4 | BA · proposal | Proposal V1 song ngữ theo 6 nhóm tiêu chí, bản `.md` và `.docx` | `docs/proposal/` | [ ] |
-| B5 | Product | API cho overbooking, đường cong giá, cờ hạn chế. Màn web "Rủi ro danh mục" | `product/api/src/bidnexus_api/api/opportunities.py`, `product/web/src/app/Risk*.tsx` | [ ] sau B1–B3 |
-| B6 | Review | ruff, pytest, web lint/typecheck/build, rà diff, sửa lỗi, cập nhật README workspace và `progress.md` | toàn repo | [ ] cuối |
+| B1 | Decision | `overbooking.py`: chọn (gói, mức giá) tối đa lãi kỳ vọng, P(vỡ năng lực theo tuần) ≤ α bằng SAA trên CP-SAT, có phương án dự phòng. Hồi quy: P(win)=1 cho lại B+C 205 triệu | `decision/src/bidnexus_decision/overbooking.py`, `decision/tests/test_overbooking.py` | [x] 8 test overbooking trong bộ 27 test decision. Mặc định 1.000 kịch bản |
+| B2 | AI · xác suất trúng | `win_model.py`: logistic regression bằng numpy, đường cong P(win) theo tỉ lệ giá. Loader Paraguay DNCP, eval AUC/Brier chia theo thời gian. Loader `data/market/bids.csv` | `ai/src/bidnexus_ai/win_model.py`, `ai/eval/paraguay_win.py`, `ai/tests/test_win_model.py` | [x] Mã, test và benchmark. Paraguay AUC 0,554, Brier thua baseline. Việt Nam chưa đủ dữ liệu |
+| B3 | AI · đọc HSMT | `extraction.py`: giao diện LLM provider, bộ kiểm trích dẫn đúng trang (sai thì `UNKNOWN`), adapter Gemini và SmartReader cấu hình bằng env. `restrictive.py`: phát hiện điều khoản hạn chế cạnh tranh (Luật 22/2023 Đ44.3) | `ai/src/bidnexus_ai/extraction.py`, `restrictive.py`, `ocr.py`, tests tương ứng | Một phần. Cờ hạn chế đã lên API và web. Gemini có smoke test nhưng chưa nối API. SmartReader chờ thông tin tích hợp |
+| B4 | BA · proposal | Proposal V1 song ngữ theo 6 nhóm tiêu chí, bản `.md` và `.docx` | `docs/proposal/` và `artifacts/proposal/BidNexus-AI-Proposal-V2-VI-EN.docx` | [x] Hai bản Markdown đã khớp mã. DOCX dựng bằng `docs/proposal/build_docx.py`, đã xem từng trang qua Word |
+| B5 | Product | API cho overbooking, đường cong giá, cờ hạn chế. Màn web "Rủi ro danh mục" | `product/api/src/bidnexus_api/api/opportunities.py`, `product/web/src/app/Risk*.tsx` | [x] Màn `/#risk` và kiểm tra điều khoản hạn chế trong hồ sơ. Dữ liệu giả định |
+| B6 | Review | ruff, pytest, web lint/typecheck/build, rà diff, sửa lỗi, cập nhật README workspace và `progress.md` | toàn repo | [x] Xem [progress.md](progress.md) |
 
-## Đợt C · Cần bạn làm (Claude không tự làm được)
+## Đợt C · Tích hợp dịch vụ và thu dữ liệu
 
-| Việc | Vì sao | Hạn |
+| Việc | Trạng thái | Mốc |
 | --- | --- | --- |
-| Nộp đăng ký + proposal V1 trên cổng BTC | Cần tài khoản đội | **26/12** |
-| Lấy API key và tài liệu SmartReader / SmartBot từ BTC, điền vào `.env` | Adapter B3 đang chờ endpoint thật | Vòng 2 |
-| Khóa Gemini hoặc LLM khác (`GEMINI_API_KEY`) nếu muốn chạy trích xuất thật | Không có khóa thì chỉ chạy được provider giả trong test | 26/12 nếu muốn số đo |
-| Tải E-HSMT và webform của 32 mã TBMT trong `data/tenders/manifest.csv` từ muasamcong (Client Agent, Windows) | Cổng cần thao tác người, cấm quét tự động | 30/12 |
-| Xin giá dự thầu của bên trượt: mua xuất Excel DauThau.info (kiểm quyền dùng) hoặc chép biên bản mở thầu | `bids.csv` chưa có giá bên trượt nên chưa fit được P(win) Việt Nam | 30/12 |
-| Gắn nhãn ≥ 10 HSMT theo `data/tenders/README.md`, hai người chéo | Cần người đọc pháp lý | 01/01 |
-| Phỏng vấn 3–5 người làm thầu theo `data/interviews/guide.md` | Xác thực vấn đề (10 điểm V1) | 26/12: 3 cuộc |
-| Đóng terminal hoặc VS Code đang giữ `d:\VNPT\bidnexus-ai\...` rồi xóa thư mục rỗng đó | Bị khóa bởi tiến trình khác | Bất kỳ |
-| Push nhánh `restructure/team-workspaces` và mở PR | Thao tác ra ngoài, chờ bạn duyệt | Khi sẵn sàng |
-| Deploy lại Modal | Đường dẫn deploy đã đổi, chưa thử | Trước 02/01 |
+| Đăng ký đội và nộp proposal | Hoãn theo yêu cầu của đội vì còn thiếu thành viên. DOCX song ngữ đã dựng cục bộ, chưa nộp. | 26/12 |
+| API SmartReader và SmartBot | Đã mở console chính thức bằng Playwright. Tài liệu tích hợp SmartReader yêu cầu đăng nhập. SmartBot có thông số công khai nhưng chưa có đặc tả endpoint/token. Chờ quyền truy cập và thông tin tích hợp do BTC cấp. | Vòng 2 |
+| Gemini | Smoke test thành công với `gemini-3.1-flash-lite` trên PDF tổng hợp hai trang. Sáu ứng viên có trích dẫn khớp trang và giữ `UNVERIFIED`. Kết quả chỉ kiểm adapter. | 26/12 |
+| E-HSMT và webform | Đã tải PDF xuất từ webform của 4/32 mã và kiểm phiên bản trên trang đầu. Manifest ghi đường dẫn cục bộ. File đính kèm của gói thử báo lỗi khi tải chung. Tải riêng và xuất Excel yêu cầu đăng nhập E-GP. Còn 28 mã chờ thu. | 30/12 |
+| Giá mở thầu | Đã đối chiếu 9 lượt của 3 gói với biên bản E-GP, gồm 6 lượt trượt đã ghép với KQLCNT. Lưu ở `data/market/private/bids.csv`. Chưa đủ dữ liệu để fit P(win) Việt Nam. | 30/12 |
+| Gắn nhãn ≥ 10 HSMT và duyệt chéo | Có 19 nhãn nháp của 5 hồ sơ (4 E-HSMT và 1 HSMT scan TNH ngoài manifest) trong `artifacts/tender-review/`. Chưa có hồ sơ nào được duyệt chéo. | 01/01 |
+
+Mỗi PDF cục bộ có `v1.source.json` cạnh bản gốc với URL, mã phiên bản, SHA-256 và trạng thái quyền sử dụng. Bản PDF xuất webform được ghi ở cả `pdf_path` và `webform_path` vì hai trường trỏ đến cùng một tệp. Các nhãn pháp lý và split vẫn để trống cho lượt duyệt tiếp theo.
+
+Tracker phỏng vấn hiện chưa có biên bản. Bản demo Modal hiện có trả HTTP 200 ở `/health` khi kiểm bằng Playwright. PDF gốc, giá mở thầu và nhãn nháp được lưu cục bộ ngoài Git.
 
 ## Đợt D · Vòng 2 (sau Top 20)
 

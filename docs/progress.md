@@ -22,6 +22,13 @@ Baseline audit `08dc78b` có 56 backend test theo báo cáo Gap Analysis. Ở ba
 
 ### Bằng chứng tích hợp mới nhất
 
+- Đợt B ngày 23/12/2026. Overbooking, cờ điều khoản hạn chế và màn `/#risk` đã chạy qua API và web local với đường cong giá giả định. Mặc định (12 người, α 5%): nộp vừa sức chọn 4 gói, lãi kỳ vọng 72,4 triệu VND. Overbooking chọn 6 gói, 92,8 triệu, xác suất thiếu người 3,68% trên 5.000 kịch bản độc lập. Chromium không báo lỗi console, không tràn ngang ở 390, 820 và 1440 px. Tổng 122 test: `ai` và `contracts` 41, `decision` 27, `product/api` 54. Ruff, web lint, typecheck và Vite build đạt.
+- P(win) trên Paraguay, chia theo thời gian, 798 lượt kiểm tra: AUC 0,554, Brier 0,2569 so với 0,2474 của baseline. Kết quả yếu và chỉ dùng để kiểm mã. P(win) Việt Nam vẫn `NOT MEASURED`.
+- Bộ đọc PDF giới hạn 4 giây mỗi tệp. Khi CPU máy phát triển ở 100%, 6 test nạp PDF lúc đạt lúc nhận mã 413. Chúng đạt hết khi nới giới hạn lên 30 giây trong bộ nhớ, và đạt với giới hạn gốc khi máy rảnh. Cần đo lại giới hạn này trên máy chủ demo.
+- Overbooking dừng theo khối lượng tính (`SOLVER_WORK_LIMIT`) thay vì theo giây. Trước đó, giới hạn 2 giây làm cùng một đầu vào ra hai danh mục khác nhau khi máy tải nặng.
+- Đợt C ngày 23/12/2026. Gemini `gemini-3.1-flash-lite` trả 6 trích dẫn khớp trang cho PDF tổng hợp 2 trang qua adapter. Qua Playwright đã tải 4 PDF xuất webform E-GP và đối chiếu 9 lượt mở thầu của 3 gói. Có 19 nhãn nháp trên 5 hồ sơ, đang chờ duyệt chéo. Lần chạy pytest sau cùng của đợt này đạt 122 test. Xem [kế hoạch Đợt C](plan.md#đợt-c--tích-hợp-dịch-vụ-và-thu-dữ-liệu).
+- Kiểm bằng Playwright trên web và API local tại `/#risk`. Thay nhân sự từ 12 lên 13, API tính lại trả HTTP 200 và giao diện nhận mức 13. Nút Đặt lại hiển thị lại kết quả cho 12 người. Web lint, typecheck và Vite build đạt.
+
 - Làm mới giao diện web 23/12/2026 ([DESIGN.md](../product/web/DESIGN.md)): sidebar kính mở khi rê chuột, vùng thả PDF, tiến độ xác minh, khối kết quả đặt cạnh phê duyệt. Lint, typecheck và Vite build đạt. Chromium headless với API local và SQLite đi hết luồng hồ sơ mẫu, xác minh, V1, V2 (workload 240 → 300), duyệt và tải DOCX; không lỗi console, không tràn ngang ở 390, 820 và 1440 px. Chưa kiểm lại qua Compose/Nginx, Firefox và Safari.
 - Triển khai lại Modal 23/12/2026: bản đầu lỗi khởi động vì `modal_app.py` tính gốc repo theo độ sâu thư mục khi chạy trong container; đã sửa bằng `modal.is_local()`. `smoke.py` trên URL production đạt, baseline 205.000.000 VND và PDF 2 trang.
 - Ruff và **69 test backend đạt** trong lần kiểm cuối (33,33 giây), gồm 6 ca API workspace. Web lint, typecheck, Vite build và Expo typecheck đều đạt. Vite còn hai cảnh báo annotation của Zod.
